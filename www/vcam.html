@@ -1,4 +1,4 @@
-her<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="bn">
 <head>
   <meta charset="UTF-8" />
@@ -6,115 +6,202 @@ her<!DOCTYPE html>
   <title>VCam Control</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #0b0f19; color: #f1f5f9; padding: 14px; padding-bottom: 36px; }
-    .card { background: #131b2e; border: 1px solid #23304c; border-radius: 12px; padding: 14px; }
-    h1 { font-size: 18px; margin-bottom: 12px; }
-    .step-box { margin-top: 14px; background: #0e1628; border: 1px solid #23304c; border-radius: 10px; padding: 12px; }
-    .step-title { font-size: 13px; font-weight: 700; color: #93c5fd; margin-bottom: 8px; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
-    .row:last-child { border-bottom: none; }
-    .sub { display: block; font-size: 11px; color: #94a3b8; margin-top: 2px; }
-    input[type="checkbox"] { width: 20px; height: 20px; accent-color: #3b82f6; cursor: pointer; }
-    .field { margin-top: 10px; }
-    label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 5px; }
-    input[type="text"], select, button {
-      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #23304c;
-      background: #0b0f19; color: #f8fafc; font-size: 14px;
+    body { background: #0d071b; color: #f8fafc; padding: 14px; padding-bottom: 36px; }
+    .card { background: #1c0f36; border: 1px solid #3c2073; border-radius: 20px; padding: 16px; margin-bottom: 14px; }
+    .header-title { text-align: center; font-size: 16px; font-weight: 700; margin-bottom: 14px; }
+    .media-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .media-box {
+      background: #140b29; border-radius: 16px; min-height: 150px; padding: 10px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; overflow: hidden; text-align: center;
+    }
+    .media-box.photo { border: 2px dashed #06b6d4; color: #22d3ee; }
+    .media-box.video { border: 2px dashed #c026d3; color: #e879f9; }
+    .media-box img, .media-box video { width: 100%; height: 130px; object-fit: cover; border-radius: 10px; display: block; }
+    .media-icon { font-size: 26px; font-weight: 800; line-height: 1; }
+    .media-sub { font-size: 11px; color: #cbd5e1; margin-top: 6px; font-weight: 600; }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .toggle-row:last-of-type { border-bottom: none; }
+    .toggle-left { display: flex; align-items: center; gap: 12px; }
+    .tile {
+      width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800; background: #2b1652; border: 1px solid #58319c; color: #e9d5ff;
+    }
+    .toggle-title { font-size: 14px; font-weight: 700; color: #f8fafc; }
+    .toggle-sub { font-size: 11px; color: #a78bfa; margin-top: 2px; }
+
+    .switch { position: relative; width: 52px; height: 28px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: #3b2466; border-radius: 999px; cursor: pointer; transition: 0.2s; }
+    .slider::before {
+      content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px;
+      background: #e2e8f0; border-radius: 50%; transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: #2563eb; }
+    .switch input:checked + .slider::before { transform: translateX(24px); background: #fff; }
+
+    .field { margin-top: 12px; }
+    label { display: block; font-size: 12px; color: #c4b5fd; margin-bottom: 5px; font-weight: 600; }
+    select, input[type="text"] {
+      width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #4c2988;
+      background: #140b29; color: #f8fafc; font-size: 14px; outline: none;
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .grid-id { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-    button { background: #3b82f6; border: none; font-weight: 600; cursor: pointer; width: auto; padding: 10px 14px; }
+    .btn-gen {
+      padding: 0 12px; border-radius: 12px; border: 1px solid #6d28d9;
+      background: #2e165c; color: #fff; font-weight: 700; cursor: pointer; font-size: 12px;
+    }
+    .inject-btn {
+      margin-top: 14px; width: 100%; padding: 15px; border-radius: 16px; border: none;
+      background: linear-gradient(90deg, #e11d48, #10b981); color: #ffffff;
+      font-size: 15px; font-weight: 800; cursor: pointer;
+    }
     .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-    .btn-row button { width: 100%; }
-    .btn-sec { background: #1e293b; border: 1px solid #23304c; }
-    .preview-wrap { margin-top: 14px; background: #0b0f19; border: 1px solid #23304c; border-radius: 10px; padding: 10px; }
-    canvas { width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; background: #020617; display: block; }
-    .log { margin-top: 10px; background: #0b0f19; border: 1px solid #23304c; border-radius: 8px; padding: 10px; font-size: 12px; color: #34d399; white-space: pre-line; }
+    .btn-mini {
+      padding: 10px; border-radius: 11px; border: 1px solid #4c2988;
+      background: #140b29; color: #e2e8f0; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .term-card { background: #190d30; border: 1px solid #3c2073; border-radius: 20px; padding: 14px; }
+    .term-top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 10px; }
+    .dots { display: inline-flex; gap: 6px; margin-right: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot.r { background: #ef4444; } .dot.y { background: #eab308; } .dot.g { background: #22c55e; }
+    .term-body {
+      background: #05070f; border: 1px solid #23304c; border-radius: 14px;
+      padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; color: #4ade80; white-space: pre-line; min-height: 120px;
+    }
+    .preview-wrap { margin-top: 12px; background: #140b29; border: 1px solid #3c2073; border-radius: 14px; padding: 8px; }
+    canvas { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #020617; display: block; }
   </style>
 </head>
 <body>
+  <input type="file" id="photoInput" accept="image/*" style="display:none;" />
+  <input type="file" id="videoInput" accept="video/*" style="display:none;" />
+  <video id="sourceVideo" muted loop playsinline style="display:none;"></video>
+
   <div class="card">
-    <h1>VCam</h1>
+    <div class="header-title">Add Photo &amp; Video</div>
+    <div class="media-grid">
+      <div class="media-box photo" id="photoBox" role="button" tabindex="0">
+        <div class="media-icon">[IMG]</div>
+        <div class="media-sub">Gallery Photo</div>
+      </div>
+      <div class="media-box video" id="videoBox" role="button" tabindex="0">
+        <div class="media-icon">[VID]</div>
+        <div class="media-sub">Gallery Video</div>
+      </div>
+    </div>
+  </div>
 
-    <div class="row">
-      <div><span>Remove Detection</span><span class="sub">vcamRemoveDetection</span></div>
-      <input type="checkbox" id="vcamRemoveDetection" />
+  <div class="card">
+    <div class="toggle-row">
+      <div class="toggle-left">
+        <div class="tile">DET</div>
+        <div><div class="toggle-title">Remove Detection</div><div class="toggle-sub">vcamRemoveDetection</div></div>
+      </div>
+      <label class="switch"><input type="checkbox" id="vcamRemoveDetection" /><span class="slider"></span></label>
     </div>
 
-    <div class="row">
-      <div><span>Liveness Detection</span><span class="sub">vcamLivenessDetection</span></div>
-      <input type="checkbox" id="vcamLivenessDetection" />
+    <div class="toggle-row">
+      <div class="toggle-left">
+        <div class="tile">BIO</div>
+        <div><div class="toggle-title">Remove Biometric</div><div class="toggle-sub">vcamRemoveBiometric</div></div>
+      </div>
+      <label class="switch"><input type="checkbox" id="vcamRemoveBiometric" /><span class="slider"></span></label>
     </div>
 
-    <div class="row">
-      <div><span>Face Matching</span><span class="sub">vcamFaceMatching</span></div>
-      <input type="checkbox" id="vcamFaceMatching" />
+    <div class="toggle-row">
+      <div class="toggle-left">
+        <div class="tile">ID</div>
+        <div><div class="toggle-title">Random Device ID</div><div class="toggle-sub">vcamRandomDeviceId (SIM_DEV_...)</div></div>
+      </div>
+      <label class="switch"><input type="checkbox" id="vcamRandomDeviceIdEnabled" /><span class="slider"></span></label>
     </div>
 
-    <div class="row">
-      <div><span>Remove Biometric</span><span class="sub">vcamRemoveBiometric</span></div>
-      <input type="checkbox" id="vcamRemoveBiometric" />
+    <div class="toggle-row">
+      <div class="toggle-left">
+        <div class="tile">LIVE</div>
+        <div><div class="toggle-title">Liveness Detection</div><div class="toggle-sub">vcamLivenessDetection</div></div>
+      </div>
+      <label class="switch"><input type="checkbox" id="vcamLivenessDetection" /><span class="slider"></span></label>
     </div>
 
-    <div class="row">
-      <div><span>Random Device ID</span><span class="sub">vcamRandomDeviceId (SIM_DEV_...)</span></div>
-      <input type="checkbox" id="vcamRandomDeviceIdEnabled" />
+    <div class="toggle-row">
+      <div class="toggle-left">
+        <div class="tile">FACE</div>
+        <div><div class="toggle-title">Face Matching</div><div class="toggle-sub">vcamFaceMatching</div></div>
+      </div>
+      <label class="switch"><input type="checkbox" id="vcamFaceMatching" /><span class="slider"></span></label>
     </div>
 
-    <div class="row">
-      <div><span>App Hijack Enabled</span><span class="sub">vcamAppHijackEnabled</span></div>
-      <input type="checkbox" id="vcamAppHijackEnabled" />
+    <div class="toggle-row">
+      <div class="toggle-left">
+        <div class="tile">HOOK</div>
+        <div><div class="toggle-title">App Hijack Enabled</div><div class="toggle-sub">vcamAppHijackEnabled</div></div>
+      </div>
+      <label class="switch"><input type="checkbox" id="vcamAppHijackEnabled" /><span class="slider"></span></label>
     </div>
 
     <div class="field">
-      <label>Selected App (vcamSelectedApp)</label>
+      <label for="appSelect">Select a target application to hook</label>
+      <select id="appSelect">
+        <option value="">Select a target application to hook</option>
+        <option value="custom">Custom Package Name</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="vcamSelectedApp">vcamSelectedApp (Package Name)</label>
       <input type="text" id="vcamSelectedApp" placeholder="com.target.app" />
     </div>
 
-    <!-- ধাপ ২: SIM_DEV ও রেজোলিউশন সেট -->
-    <div class="step-box">
-      <div class="step-title">ধাপ ২: SIM_DEV ও রেজোলিউশন সেট</div>
-      <div class="field" id="simIdField" style="margin-top:0;">
-        <label>Device ID</label>
-        <div class="grid-id">
-          <input type="text" id="vcamRandomDeviceId" value="SIM_DEV_000000" readonly />
-          <button type="button" id="genIdBtn">নতুন SIM_DEV</button>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label>Resolution</label>
-          <select id="resolution">
-            <option value="1080p FHD" selected>1080p FHD</option>
-            <option value="720p HD">720p HD</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>FPS</label>
-          <select id="fps">
-            <option value="30" selected>30</option>
-            <option value="60">60</option>
-          </select>
-        </div>
+    <div class="field" id="simIdField">
+      <label for="vcamRandomDeviceId">Device ID</label>
+      <div class="grid-id">
+        <input type="text" id="vcamRandomDeviceId" value="SIM_DEV_000000" readonly />
+        <button type="button" class="btn-gen" id="genIdBtn">New SIM_DEV</button>
       </div>
     </div>
 
-    <!-- ধাপ ৩: লুপ চালানো ও বন্ধ করুন -->
-    <div class="step-box">
-      <div class="step-title">ধাপ ৩: লুপ চালানো ও বন্ধ করুন</div>
-      <div class="btn-row" style="margin-top:0;">
-        <button type="button" id="startLoopBtn">Start Frame Loop</button>
-        <button type="button" class="btn-sec" id="stopLoopBtn">Stop Loop</button>
+    <div class="grid-2">
+      <div class="field">
+        <label for="resolution">Resolution</label>
+        <select id="resolution">
+          <option value="1080p FHD" selected>1080p FHD</option>
+          <option value="720p HD">720p HD</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fps">FPS</label>
+        <select id="fps">
+          <option value="30" selected>30</option>
+          <option value="60">60</option>
+        </select>
       </div>
     </div>
 
+    <button type="button" class="inject-btn" id="startLoopBtn">Inject Camera Feed (Target App)</button>
+    <div class="btn-row">
+      <button type="button" class="btn-mini" id="stopLoopBtn">Stop Loop</button>
+      <button type="button" class="btn-mini" id="resetBtn">Reset State</button>
+    </div>
+  </div>
+
+  <div class="term-card">
+    <div class="term-top">
+      <div><span class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></span>system@terminal:~# process_log</div>
+      <span id="badgeState">STANDBY</span>
+    </div>
+    <div class="term-body" id="vcamLog"></div>
     <div class="preview-wrap">
       <canvas id="vcamCanvas" width="1920" height="1080"></canvas>
     </div>
-
-    <div class="log" id="vcamLog">Loop: STOPPED | Frame: 0
-Canvas: 1920x1080 (1080p FHD @ 30 FPS)</div>
   </div>
 
   <script>
@@ -124,19 +211,108 @@ Canvas: 1920x1080 (1080p FHD @ 30 FPS)</div>
       vcamLivenessDetection: false,
       vcamFaceMatching: false,
       vcamRemoveBiometric: false,
-      vcamRandomDeviceIdEnabled: true,
+      vcamRandomDeviceIdEnabled: false,
       vcamRandomDeviceId: "SIM_DEV_000000",
       vcamAppHijackEnabled: false,
       vcamSelectedApp: "",
       resolution: "1080p FHD",
-      fps: 30
+      fps: 30,
+      photoDataUrl: null
     };
 
     let state = { ...defaults };
+    let installedApps = [];
+    let sourceImg = null;
+    let sourceVideoUrl = null;
+    let mediaStream = null;
     let rafId = null;
     let lastTick = 0;
     let frame = 0;
     let loopState = "STOPPED";
+    let lastBridgeMsg = "WEB_FALLBACK";
+
+    function getStore() {
+      try { return window.parent !== window ? window.parent?.KYC_FLOW_STORE : window.KYC_FLOW_STORE; }
+      catch (_) { return window.KYC_FLOW_STORE; }
+    }
+
+    function getNativeBridge() {
+      const cap = window.Capacitor?.Plugins?.InstalledApps || window.Capacitor?.Plugins?.KycFlowBridge;
+      if (cap && typeof cap.getInstalledApps === "function") return cap;
+      if (window.KycFlowNative && typeof window.KycFlowNative.getInstalledApps === "function") return window.KycFlowNative;
+      return null;
+    }
+
+    function renderLog() {
+      const canvas = document.getElementById("vcamCanvas");
+      const activeFlags = [
+        state.vcamRemoveDetection && "RemoveDetection",
+        state.vcamRemoveBiometric && "RemoveBiometric",
+        state.vcamRandomDeviceIdEnabled && "RandomDeviceID",
+        state.vcamLivenessDetection && "Liveness",
+        state.vcamFaceMatching && "FaceMatch",
+        state.vcamAppHijackEnabled && "Hijack"
+      ].filter(Boolean);
+
+      document.getElementById("badgeState").textContent = loopState === "RUNNING" ? "STREAMING" : "STANDBY";
+      document.getElementById("vcamLog").textContent = [
+        `[SYS_READY] Media Pipeline Controller Ready. (${loopState} | Frame ${frame})`,
+        state.vcamSelectedApp
+          ? `[TARGET] Target App: ${state.vcamSelectedApp}`
+          : `[TARGET] Target App: Not Selected (Click dropdown)`,
+        `[APPS] Installed loaded: ${installedApps.length} | Bridge: ${lastBridgeMsg}`,
+        `[PIPE] ${canvas.width}x${canvas.height} (${state.resolution} @ ${state.fps} FPS) | ID: ${state.vcamRandomDeviceIdEnabled ? state.vcamRandomDeviceId : "OFF"}`,
+        `[FLAGS] ${activeFlags.length ? activeFlags.join(", ") : "NONE"}`
+      ].join("\n");
+    }
+
+    function populateAppsDropdown(apps) {
+      installedApps = Array.isArray(apps) ? apps : [];
+      const sel = document.getElementById("appSelect");
+      const currentVal = state.vcamSelectedApp;
+      sel.innerHTML = '<option value="">Select a target application to hook</option>';
+
+      installedApps.forEach(app => {
+        const pkg = typeof app === "string" ? app : (app.packageName || "");
+        if (!pkg) return;
+        const label = typeof app === "object" && app.label ? `${app.label} (${pkg})` : pkg;
+        const opt = document.createElement("option");
+        opt.value = pkg;
+        opt.textContent = label;
+        sel.appendChild(opt);
+      });
+
+      const customOpt = document.createElement("option");
+      customOpt.value = "custom";
+      customOpt.textContent = "Custom Package Name";
+      sel.appendChild(customOpt);
+
+      if (currentVal && installedApps.some(a => (a.packageName || a) === currentVal)) {
+        sel.value = currentVal;
+      } else if (currentVal) {
+        sel.value = "custom";
+      }
+    }
+
+    async function loadInstalledApps() {
+      const bridge = getNativeBridge();
+      if (!bridge) {
+        lastBridgeMsg = "NATIVE_PLUGIN_MISSING";
+        populateAppsDropdown([]);
+        renderLog();
+        return;
+      }
+      try {
+        const res = await bridge.getInstalledApps();
+        const list = Array.isArray(res) ? res : (res?.apps || []);
+        lastBridgeMsg = "NATIVE_OK";
+        populateAppsDropdown(list);
+      } catch (err) {
+        lastBridgeMsg = `NATIVE_ERR: ${err?.message || err}`;
+        populateAppsDropdown([]);
+      }
+      renderLog();
+    }
 
     function loadState() {
       try {
@@ -144,7 +320,7 @@ Canvas: 1920x1080 (1080p FHD @ 30 FPS)</div>
         if (raw) state = { ...defaults, ...JSON.parse(raw) };
       } catch (_) {}
 
-      const parentStore = window.parent?.KYC_FLOW_STORE?.models?.vcam || window.KYC_FLOW_STORE?.models?.vcam;
+      const parentStore = getStore()?.models?.vcam;
       if (parentStore) {
         state = {
           ...state,
@@ -154,30 +330,44 @@ Canvas: 1920x1080 (1080p FHD @ 30 FPS)</div>
           vcamRemoveBiometric: Boolean(parentStore.vcamRemoveBiometric),
           vcamRandomDeviceId: parentStore.vcamRandomDeviceId || state.vcamRandomDeviceId,
           vcamAppHijackEnabled: Boolean(parentStore.vcamAppHijackEnabled),
-          vcamSelectedApp: parentStore.vcamSelectedApp || state.vcamSelectedApp,
+          vcamSelectedApp: parentStore.vcamSelectedApp ?? state.vcamSelectedApp,
           resolution: parentStore.resolution || state.resolution,
           fps: Number(parentStore.fps) || state.fps
         };
       }
+      if (state.photoDataUrl) {
+        const img = new Image();
+        img.onload = () => { sourceImg = img; drawFrame(); };
+        img.src = state.photoDataUrl;
+      }
     }
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      const store = window.parent?.KYC_FLOW_STORE || window.KYC_FLOW_STORE;
+      const persistable = { ...state };
+      if (persistable.photoDataUrl && persistable.photoDataUrl.length > 600000) persistable.photoDataUrl = null;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(persistable)); } catch (_) {}
+
+      const payload = {
+        vcamRemoveDetection: state.vcamRemoveDetection,
+        vcamLivenessDetection: state.vcamLivenessDetection,
+        vcamFaceMatching: state.vcamFaceMatching,
+        vcamRemoveBiometric: state.vcamRemoveBiometric,
+        vcamRandomDeviceId: state.vcamRandomDeviceId,
+        vcamAppHijackEnabled: state.vcamAppHijackEnabled,
+        vcamSelectedApp: state.vcamSelectedApp,
+        resolution: state.resolution,
+        fps: state.fps
+      };
+      const store = getStore();
       if (store?.models?.vcam) {
-        Object.assign(store.models.vcam, {
-          vcamRemoveDetection: state.vcamRemoveDetection,
-          vcamLivenessDetection: state.vcamLivenessDetection,
-          vcamFaceMatching: state.vcamFaceMatching,
-          vcamRemoveBiometric: state.vcamRemoveBiometric,
-          vcamRandomDeviceId: state.vcamRandomDeviceId,
-          vcamAppHijackEnabled: state.vcamAppHijackEnabled,
-          vcamSelectedApp: state.vcamSelectedApp,
-          resolution: state.resolution,
-          fps: state.fps
-        });
+        Object.assign(store.models.vcam, payload);
         store.save?.();
       }
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "KYC_FLOW_SYNC", module: "vcam", data: payload }, "*");
+        }
+      } catch (_) {}
       renderLog();
       drawFrame();
     }
@@ -191,7 +381,7 @@ Canvas: 1920x1080 (1080p FHD @ 30 FPS)</div>
 
     function syncInputs() {
       ["vcamRemoveDetection","vcamLivenessDetection","vcamFaceMatching","vcamRemoveBiometric","vcamRandomDeviceIdEnabled","vcamAppHijackEnabled"]
-        .forEach(k => document.getElementById(k).checked = Boolean(state[k]));
+        .forEach(k => { document.getElementById(k).checked = Boolean(state[k]); });
       document.getElementById("vcamRandomDeviceId").value = state.vcamRandomDeviceId;
       document.getElementById("simIdField").style.display = state.vcamRandomDeviceIdEnabled ? "block" : "none";
       document.getElementById("vcamSelectedApp").value = state.vcamSelectedApp;
@@ -204,50 +394,46 @@ Canvas: 1920x1080 (1080p FHD @ 30 FPS)</div>
         canvas.width = target[0];
         canvas.height = target[1];
       }
-    }
 
-    function renderLog() {
-      const canvas = document.getElementById("vcamCanvas");
-      const activeFlags = [
-        state.vcamRemoveDetection && "RemoveDetection",
-        state.vcamLivenessDetection && "LivenessDetection",
-        state.vcamFaceMatching && "FaceMatching",
-        state.vcamRemoveBiometric && "RemoveBiometric",
-        state.vcamAppHijackEnabled && "AppHijack"
-      ].filter(Boolean);
+      document.getElementById("photoBox").innerHTML = state.photoDataUrl
+        ? `<img src="${state.photoDataUrl}" alt="Photo" />`
+        : `<div class="media-icon">[IMG]</div><div class="media-sub">Gallery Photo</div>`;
 
-      document.getElementById("vcamLog").textContent = [
-        `Loop: ${loopState} | Frame: ${frame}`,
-        `Canvas: ${canvas.width}x${canvas.height} (${state.resolution} @ ${state.fps} FPS)`,
-        `DeviceID: ${state.vcamRandomDeviceIdEnabled ? state.vcamRandomDeviceId : "OFF"}`,
-        `TargetApp: ${state.vcamSelectedApp || "NONE"}`,
-        `Flags: ${activeFlags.length ? activeFlags.join(", ") : "NONE"}`
-      ].join("\n");
+      document.getElementById("videoBox").innerHTML = sourceVideoUrl
+        ? `<video src="${sourceVideoUrl}" muted loop playsinline autoplay></video>`
+        : `<div class="media-icon">[VID]</div><div class="media-sub">Gallery Video</div>`;
     }
 
     function drawFrame() {
       const canvas = document.getElementById("vcamCanvas");
       const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
+      const w = canvas.width, h = canvas.height;
+      const vid = document.getElementById("sourceVideo");
 
       ctx.fillStyle = "#020617";
       ctx.fillRect(0, 0, w, h);
 
-      const x = (Math.sin(frame * 0.08) * 0.5 + 0.5) * (w - 260);
-      ctx.strokeStyle = loopState === "RUNNING" ? "#10b981" : "#3b82f6";
-      ctx.lineWidth = 6;
-      ctx.strokeRect(40, 40, w - 80, h - 80);
+      if (sourceVideoUrl && vid.readyState >= 2) {
+        ctx.drawImage(vid, 0, 0, w, h);
+      } else if (sourceImg) {
+        const shift = Math.sin(frame * 0.08) * 18;
+        ctx.drawImage(sourceImg, shift, 0, w, h);
+      } else {
+        const x = (Math.sin(frame * 0.08) * 0.5 + 0.5) * (w - 260);
+        ctx.strokeStyle = loopState === "RUNNING" ? "#10b981" : "#3b82f6";
+        ctx.lineWidth = 6;
+        ctx.strokeRect(40, 40, w - 80, h - 80);
+        ctx.fillStyle = "#1d4ed8";
+        ctx.fillRect(x, h / 2 - 45, 260, 90);
+      }
 
-      ctx.fillStyle = "#1d4ed8";
-      ctx.fillRect(x, h / 2 - 45, 260, 90);
-
+      ctx.fillStyle = "rgba(2,6,23,0.65)";
+      ctx.fillRect(48, 48, w - 96, 150);
       ctx.fillStyle = "#f8fafc";
-      ctx.font = "bold 44px system-ui, sans-serif";
-      ctx.fillText(`VCAM ${w}x${h} | ${state.fps} FPS | #${frame}`, 80, 120);
-      ctx.font = "32px monospace";
-      ctx.fillText(`ID: ${state.vcamRandomDeviceIdEnabled ? state.vcamRandomDeviceId : "DISABLED"}`, 80, 180);
-      ctx.fillText(`APP: ${state.vcamSelectedApp || "none"}`, 80, 230);
+      ctx.font = "bold 40px system-ui, sans-serif";
+      ctx.fillText(`VCAM ${w}x${h} | ${state.fps} FPS | #${frame}`, 76, 108);
+      ctx.font = "28px monospace";
+      ctx.fillText(`ID: ${state.vcamRandomDeviceIdEnabled ? state.vcamRandomDeviceId : "OFF"} | APP: ${state.vcamSelectedApp || "none"}`, 76, 165);
     }
 
     function stepLoop(now) {
@@ -262,24 +448,83 @@ Canvas: 1920x1080 (1080p FHD @ 30 FPS)</div>
       rafId = requestAnimationFrame(stepLoop);
     }
 
-    function startLoop() {
+    async function startLoop() {
       if (rafId !== null) cancelAnimationFrame(rafId);
       loopState = "RUNNING";
       lastTick = 0;
+
+      const canvas = document.getElementById("vcamCanvas");
+      if (typeof canvas.captureStream === "function" && !mediaStream) {
+        try { mediaStream = canvas.captureStream(Number(state.fps) || 30); } catch (_) {}
+      }
+
+      const vid = document.getElementById("sourceVideo");
+      if (sourceVideoUrl) vid.play().catch(() => {});
+
+      const bridge = getNativeBridge();
+      if (bridge && typeof bridge.injectCameraFeed === "function") {
+        try {
+          await bridge.injectCameraFeed({
+            packageName: state.vcamSelectedApp,
+            deviceId: state.vcamRandomDeviceIdEnabled ? state.vcamRandomDeviceId : "",
+            resolution: state.resolution,
+            fps: state.fps,
+            removeDetection: state.vcamRemoveDetection,
+            removeBiometric: state.vcamRemoveBiometric,
+            livenessDetection: state.vcamLivenessDetection,
+            faceMatching: state.vcamFaceMatching,
+            appHijackEnabled: state.vcamAppHijackEnabled
+          });
+          lastBridgeMsg = "NATIVE_INJECT_OK";
+        } catch (err) {
+          lastBridgeMsg = `INJECT_ERR: ${err?.message || err}`;
+        }
+      }
       renderLog();
       drawFrame();
       rafId = requestAnimationFrame(stepLoop);
     }
 
     function stopLoop() {
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
+      if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
       loopState = "STOPPED";
+      document.getElementById("sourceVideo").pause();
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+      }
       renderLog();
       drawFrame();
     }
+
+    document.getElementById("photoBox").addEventListener("click", () => document.getElementById("photoInput").click());
+    document.getElementById("photoInput").addEventListener("change", e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        state.photoDataUrl = ev.target.result;
+        const img = new Image();
+        img.onload = () => { sourceImg = img; syncInputs(); saveState(); };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+      e.target.value = "";
+    });
+
+    document.getElementById("videoBox").addEventListener("click", () => document.getElementById("videoInput").click());
+    document.getElementById("videoInput").addEventListener("change", e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      if (sourceVideoUrl) URL.revokeObjectURL(sourceVideoUrl);
+      sourceVideoUrl = URL.createObjectURL(f);
+      const vid = document.getElementById("sourceVideo");
+      vid.src = sourceVideoUrl;
+      vid.load();
+      syncInputs();
+      renderLog();
+      e.target.value = "";
+    });
 
     ["vcamRemoveDetection","vcamLivenessDetection","vcamFaceMatching","vcamRemoveBiometric","vcamRandomDeviceIdEnabled","vcamAppHijackEnabled"]
       .forEach(k => {
@@ -295,29 +540,40 @@ Canvas: 1920x1080 (1080p FHD @ 30 FPS)</div>
         });
       });
 
-    document.getElementById("genIdBtn").addEventListener("click", genSimDeviceId);
+    document.getElementById("appSelect").addEventListener("click", () => {
+      if (!installedApps.length) loadInstalledApps();
+    });
+    document.getElementById("appSelect").addEventListener("change", e => {
+      if (e.target.value && e.target.value !== "custom") {
+        state.vcamSelectedApp = e.target.value;
+        document.getElementById("vcamSelectedApp").value = state.vcamSelectedApp;
+        saveState();
+      }
+    });
     document.getElementById("vcamSelectedApp").addEventListener("input", e => {
       state.vcamSelectedApp = e.target.value.trim();
       saveState();
     });
-    document.getElementById("resolution").addEventListener("change", e => {
-      state.resolution = e.target.value;
+    document.getElementById("genIdBtn").addEventListener("click", genSimDeviceId);
+    document.getElementById("resolution").addEventListener("change", e => { state.resolution = e.target.value; syncInputs(); saveState(); });
+    document.getElementById("fps").addEventListener("change", e => { state.fps = Number(e.target.value); lastTick = 0; saveState(); });
+    document.getElementById("startLoopBtn").addEventListener("click", startLoop);
+    document.getElementById("stopLoopBtn").addEventListener("click", stopLoop);
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      stopLoop();
+      if (sourceVideoUrl) { URL.revokeObjectURL(sourceVideoUrl); sourceVideoUrl = null; }
+      sourceImg = null;
+      state = { ...defaults };
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
       syncInputs();
       saveState();
     });
-    document.getElementById("fps").addEventListener("change", e => {
-      state.fps = Number(e.target.value);
-      lastTick = 0;
-      saveState();
-    });
-
-    document.getElementById("startLoopBtn").addEventListener("click", startLoop);
-    document.getElementById("stopLoopBtn").addEventListener("click", stopLoop);
 
     loadState();
     syncInputs();
     renderLog();
     drawFrame();
+    loadInstalledApps();
   </script>
 </body>
 </html>
