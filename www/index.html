@@ -77,7 +77,7 @@
     <div class="field"><label>obsScene</label><input type="text" id="obsScene" /></div>
   </div>
 
-  <div class="status" id="engineStatus">Models loaded. Ready to attach custom engines.</div>
+  <div class="status" id="engineStatus">Models loaded.</div>
 
   <script>
     class KycFlowModels {
@@ -99,10 +99,20 @@
             deepfakePhoto1: null,
             deepfakePhoto2: null,
             deepfakePrompt: "",
-            deepfakeResultVideo: null
+            deepfakeResultVideo: null,
+            outputMode: "video",
+            preset: ""
           },
           id: {
+            topPhoto: null,
+            country: "United States",
             documentType: "Passport",
+            firstName: "",
+            lastName: "",
+            dob: "",
+            gender: "Female",
+            documentNumber: "",
+            nationality: "American",
             doc_result: null,
             doc_result_back: null
           },
@@ -114,7 +124,6 @@
           }
         };
 
-        // পরে আমরা যে আসল ইঞ্জিনগুলো বানাব, সেগুলো এখানে প্লাগ হবে
         this.engines = {
           vcam: null,
           deepfake: null,
@@ -140,7 +149,12 @@
       }
 
       save() {
-        localStorage.setItem("kyc_flow_models_single_v1", JSON.stringify(this.models));
+        try {
+          const safeModels = JSON.parse(JSON.stringify(this.models, (_, val) =>
+            typeof val === "string" && val.startsWith("blob:") ? null : val
+          ));
+          localStorage.setItem("kyc_flow_models_single_v1", JSON.stringify(safeModels));
+        } catch (_) {}
       }
 
       load() {
@@ -176,28 +190,35 @@
     function hydrate() {
       const { vcam, deepfake, id, obs } = store.models;
       ["vcamRemoveDetection", "vcamLivenessDetection", "vcamFaceMatching", "vcamRemoveBiometric", "vcamAppHijackEnabled"]
-        .forEach(k => document.getElementById(k).checked = Boolean(vcam[k]));
-      document.getElementById("vcamRandomDeviceId").value = vcam.vcamRandomDeviceId;
-      document.getElementById("vcamSelectedApp").value = vcam.vcamSelectedApp;
-      document.getElementById("resolution").value = vcam.resolution;
-      document.getElementById("fps").value = String(vcam.fps);
+        .forEach(k => { document.getElementById(k).checked = Boolean(vcam[k]); });
+      document.getElementById("vcamRandomDeviceId").value = vcam.vcamRandomDeviceId || "SIM_DEV_000000";
+      document.getElementById("vcamSelectedApp").value = vcam.vcamSelectedApp || "";
+      document.getElementById("resolution").value = vcam.resolution || "1080p FHD";
+      document.getElementById("fps").value = String(vcam.fps || 30);
 
-      document.getElementById("deepfakeModel").value = deepfake.deepfakeModel;
-      document.getElementById("deepfakePrompt").value = deepfake.deepfakePrompt;
+      document.getElementById("deepfakeModel").value = deepfake.deepfakeModel || "Avatar Alpha (CEO)";
+      document.getElementById("deepfakePrompt").value = deepfake.deepfakePrompt || "";
       renderImg("deepfakePhoto1", deepfake.deepfakePhoto1);
       renderImg("deepfakePhoto2", deepfake.deepfakePhoto2);
-      document.getElementById("deepfakeResultVideo").innerHTML = deepfake.deepfakeResultVideo
-        ? `<video src="${deepfake.deepfakeResultVideo}" controls></video>`
-        : "Pending engine";
+      const resBox = document.getElementById("deepfakeResultVideo");
+      if (deepfake.deepfakeResultVideo) {
+        if (deepfake.deepfakeResultVideo.startsWith("data:image/")) {
+          resBox.innerHTML = `<img src="${deepfake.deepfakeResultVideo}" alt="result" />`;
+        } else {
+          resBox.innerHTML = `<video src="${deepfake.deepfakeResultVideo}" controls playsinline></video>`;
+        }
+      } else {
+        resBox.textContent = "Pending engine";
+      }
 
-      document.getElementById("documentType").value = id.documentType;
+      document.getElementById("documentType").value = id.documentType || "Passport";
       renderImg("doc_result", id.doc_result);
       renderImg("doc_result_back", id.doc_result_back);
 
-      document.getElementById("obsIp").value = obs.obsIp;
-      document.getElementById("obsPort").value = obs.obsPort;
-      document.getElementById("obsSecret").value = obs.obsSecret;
-      document.getElementById("obsScene").value = obs.obsScene;
+      document.getElementById("obsIp").value = obs.obsIp || "127.0.0.1";
+      document.getElementById("obsPort").value = obs.obsPort || 4455;
+      document.getElementById("obsSecret").value = obs.obsSecret || "";
+      document.getElementById("obsScene").value = obs.obsScene || "Virtual Stage";
     }
 
     function bindInput(id, fn) {
@@ -207,24 +228,27 @@
     }
 
     ["vcamRemoveDetection", "vcamLivenessDetection", "vcamFaceMatching", "vcamRemoveBiometric", "vcamAppHijackEnabled"]
-      .forEach(k => bindInput(k, el => store.models.vcam[k] = el.checked));
-    bindInput("vcamSelectedApp", el => store.models.vcam.vcamSelectedApp = el.value);
-    bindInput("resolution", el => store.models.vcam.resolution = el.value);
-    bindInput("fps", el => store.models.vcam.fps = Number(el.value));
+      .forEach(k => bindInput(k, el => { store.models.vcam[k] = el.checked; }));
+    bindInput("vcamSelectedApp", el => { store.models.vcam.vcamSelectedApp = el.value; });
+    bindInput("resolution", el => { store.models.vcam.resolution = el.value; });
+    bindInput("fps", el => { store.models.vcam.fps = Number(el.value); });
 
     document.getElementById("genIdBtn").addEventListener("click", () => {
       store.nextSimDeviceId();
       hydrate();
     });
 
-    bindInput("deepfakeModel", el => store.models.deepfake.deepfakeModel = el.value);
-    bindInput("deepfakePrompt", el => store.models.deepfake.deepfakePrompt = el.value);
-    bindInput("documentType", el => store.models.id.documentType = el.value);
+    bindInput("deepfakeModel", el => { store.models.deepfake.deepfakeModel = el.value; });
+    bindInput("deepfakePrompt", el => { store.models.deepfake.deepfakePrompt = el.value; });
+    bindInput("documentType", el => { store.models.id.documentType = el.value; });
 
-    bindInput("obsIp", el => store.models.obs.obsIp = el.value);
-    bindInput("obsPort", el => store.models.obs.obsPort = Number(el.value));
-    bindInput("obsSecret", el => store.models.obs.obsSecret = el.value);
-    bindInput("obsScene", el => store.models.obs.obsScene = el.value);
+    bindInput("obsIp", el => { store.models.obs.obsIp = el.value; });
+    bindInput("obsPort", el => {
+      const n = Number(el.value);
+      store.models.obs.obsPort = Number.isFinite(n) && n > 0 ? n : 4455;
+    });
+    bindInput("obsSecret", el => { store.models.obs.obsSecret = el.value; });
+    bindInput("obsScene", el => { store.models.obs.obsScene = el.value; });
 
     function bindFile(inputId, section, key, previewId) {
       document.getElementById(inputId).addEventListener("change", e => {
@@ -244,6 +268,24 @@
     bindFile("photo2Input", "deepfake", "deepfakePhoto2", "deepfakePhoto2");
     bindFile("docFrontInput", "id", "doc_result", "doc_result");
     bindFile("docBackInput", "id", "doc_result_back", "doc_result_back");
+
+    window.addEventListener("message", (ev) => {
+      const msg = ev && ev.data;
+      if (!msg || typeof msg !== "object" || msg.type !== "KYC_FLOW_SYNC") return;
+      const mod = msg.module;
+      if (!mod || !(mod in store.models) || !msg.data || typeof msg.data !== "object") return;
+
+      const patch = { ...msg.data };
+      if (mod === "obs" && "obsPort" in patch) {
+        const n = Number(patch.obsPort);
+        patch.obsPort = Number.isFinite(n) && n > 0 ? n : store.models.obs.obsPort;
+      }
+
+      Object.assign(store.models[mod], patch);
+      store.save();
+      hydrate();
+      document.getElementById("engineStatus").textContent = `Synced: ${mod}`;
+    });
 
     hydrate();
   </script>
