@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Document Information</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: #140b24;
+      color: #f8fafc;
+      padding: 14px;
+      padding-bottom: 36px;
+    }
+    .top-photo-card {
+      background: #241047;
+      border: 2px dashed #eab308;
+      border-radius: 16px;
+      padding: 18px 14px;
+      margin-bottom: 14px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    .top-photo-card .cam-icon {
+      width: 44px;
+      height: 34px;
+      margin: 0 auto 10px;
+      background: #f59e0b;
+      border-radius: 8px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .top-photo-card .cam-icon::before {
+      content: "";
+      position: absolute;
+      top: -6px;
+      left: 11px;
+      width: 22px;
+      height: 8px;
+      background: #f59e0b;
+      border-radius: 4px 4px 0 0;
+    }
+    .top-photo-card .cam-lens {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #241047;
+      border: 3px solid #f8fafc;
+    }
+    .top-photo-card .add-label {
+      font-size: 16px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .top-photo-card img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      border-radius: 10px;
+      display: block;
+    }
+    .panel {
+      background: #241047;
+      border: 1px solid #43227a;
+      border-radius: 16px;
+      padding: 16px;
+    }
+    h1 { font-size: 17px; font-weight: 700; margin-bottom: 14px; color: #f8fafc; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 13px; color: #e2e8f0; margin-bottom: 6px; font-weight: 600; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    input[type="text"], input[type="date"], input[type="file"], select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #4a2a82;
+      background: #170b2d;
+      color: #f8fafc;
+      font-size: 14px;
+    }
+    .doc-picker {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .doc-chip {
+      padding: 8px 9px;
+      border-radius: 9px;
+      border: 1px solid #4a2a82;
+      background: #170b2d;
+      color: #ddd6fe;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+    .doc-chip.active {
+      background: #4f46e5;
+      border-color: #a5b4fc;
+      color: #ffffff;
+    }
+    .preview-box {
+      margin-top: 6px;
+      background: #110822;
+      border: 1px dashed #4a2a82;
+      border-radius: 10px;
+      padding: 8px;
+      min-height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #a78bfa;
+      font-size: 12px;
+    }
+    .preview-box img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      border-radius: 8px;
+      display: block;
+    }
+    .status-banner {
+      margin-top: 12px;
+      background: #14532d;
+      color: #dcfce7;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      display: none;
+    }
+    .create-btn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      background: #6d5a47;
+      color: #f8fafc;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .sub-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .sub-btn {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #4a2a82;
+      background: #170b2d;
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <input type="file" id="topPhotoInput" accept="image/*" style="display:none;" />
+  <div class="top-photo-card" id="topPhotoCard" role="button" tabindex="0">
+    <div id="topPhotoContent">
+      <div class="cam-icon"><div class="cam-lens"></div></div>
+      <div class="add-label">Add Photo</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h1>Document Information</h1>
+
+    <div class="field">
+      <label for="country">Country *</label>
+      <select id="country">
+        <option value="">Select country of identity</option>
+        <option value="United States" selected>United States</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="documentType">Document Type *</label>
+      <select id="documentType">
+        <option value="">Select document type</option>
+        <option value="Passport">Passport</option>
+        <option value="Passport Card">Passport Card</option>
+        <option value="Driver’s License (REAL ID)">Driver’s License (REAL ID)</option>
+        <option value="State ID Card">State ID Card</option>
+        <option value="Green Card (Form I-551)">Green Card (Form I-551)</option>
+        <option value="EAD Card (Form I-766)">EAD Card (Form I-766)</option>
+        <option value="Social Security Card (SSN)">Social Security Card (SSN)</option>
+        <option value="Health Insurance Card">Health Insurance Card</option>
+        <option value="Military / Federal ID">Military / Federal ID</option>
+        <option value="Global Entry / NEXUS">Global Entry / NEXUS</option>
+        <option value="Voter Registration Card">Voter Registration Card</option>
+      </select>
+      <div class="doc-picker" id="docPicker">
+        <button type="button" class="doc-chip" data-type="Passport">Passport</button>
+        <button type="button" class="doc-chip" data-type="Passport Card">Passport Card</button>
+        <button type="button" class="doc-chip" data-type="Driver’s License (REAL ID)">Driver’s License (REAL ID)</button>
+        <button type="button" class="doc-chip" data-type="State ID Card">State ID Card</button>
+        <button type="button" class="doc-chip" data-type="Green Card (Form I-551)">Green Card (Form I-551)</button>
+        <button type="button" class="doc-chip" data-type="EAD Card (Form I-766)">EAD Card (Form I-766)</button>
+        <button type="button" class="doc-chip" data-type="Social Security Card (SSN)">Social Security Card (SSN)</button>
+        <button type="button" class="doc-chip" data-type="Health Insurance Card">Health Insurance Card</button>
+        <button type="button" class="doc-chip" data-type="Military / Federal ID">Military / Federal ID</button>
+        <button type="button" class="doc-chip" data-type="Global Entry / NEXUS">Global Entry / NEXUS</button>
+        <button type="button" class="doc-chip" data-type="Voter Registration Card">Voter Registration Card</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="firstName">First Name *</label>
+        <input type="text" id="firstName" placeholder="Enter first name" />
+      </div>
+      <div class="field">
+        <label for="lastName">Last Name *</label>
+        <input type="text" id="lastName" placeholder="Enter last name" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="dob">Date of Birth *</label>
+      <input type="date" id="dob" />
+    </div>
+
+    <div class="field">
+      <label for="gender">Gender</label>
+      <select id="gender">
+        <option value="Female">Female</option>
+        <option value="Male">Male</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="documentNumber">Document Number</label>
+      <input type="text" id="documentNumber" placeholder="Document Number" />
+    </div>
+
+    <div class="field">
+      <label for="nationality">Nationality</label>
+      <input type="text" id="nationality" value="American" />
+    </div>
+
+    <div class="field">
+      <label for="docFrontInput">doc_result</label>
+      <input type="file" id="docFrontInput" accept="image/*" />
+      <div class="preview-box" id="doc_result">Front preview</div>
+    </div>
+
+    <div class="field">
+      <label for="docBackInput">doc_result_back</label>
+      <input type="file" id="docBackInput" accept="image/*" />
+      <div class="preview-box" id="doc_result_back">Back preview</div>
+    </div>
+
+    <div class="sub-actions">
+      <button type="button" class="sub-btn" id="processBtn">Normalize Front/Back</button>
+      <button type="button" class="sub-btn" id="resetBtn">Reset</button>
+    </div>
+  </div>
+
+  <div class="status-banner" id="savedBanner">Document saved locally!</div>
+  <button type="button" class="create-btn" id="createDocBtn">📄 Create Document</button>
+
+  <script>
+    const KEY = "kyc_flow_id_full_v1";
+    const ALLOWED_TYPES = [
+      "Passport",
+      "Passport Card",
+      "Driver’s License (REAL ID)",
+      "State ID Card",
+      "Green Card (Form I-551)",
+      "EAD Card (Form I-766)",
+      "Social Security Card (SSN)",
+      "Health Insurance Card",
+      "Military / Federal ID",
+      "Global Entry / NEXUS",
+      "Voter Registration Card"
+    ];
+
+    const state = {
+      topPhoto: null,
+      country: "United States",
+      documentType: "",
+      firstName: "",
+      lastName: "",
+      dob: "",
+      gender: "Female",
+      documentNumber: "",
+      nationality: "American",
+      doc_result: null,
+      doc_result_back: null
+    };
+
+    function setImg(id, src, fallback) {
+      const el = document.getElementById(id);
+      el.innerHTML = src ? `<img src="${src}" alt="${id}" />` : fallback;
+    }
+
+    function renderTopPhoto() {
+      const el = document.getElementById("topPhotoContent");
+      if (state.topPhoto) {
+        el.innerHTML = `<img src="${state.topPhoto}" alt="topPhoto" />`;
+      } else {
+        el.innerHTML = `<div class="cam-icon"><div class="cam-lens"></div></div><div class="add-label">Add Photo</div>`;
+      }
+    }
+
+    function syncDocUI() {
+      document.getElementById("documentType").value = state.documentType || "";
+      document.querySelectorAll("#docPicker .doc-chip").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.type === state.documentType);
+      });
+    }
+
+    function save() {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {}
+      const store = window.parent?.KYC_FLOW_STORE?.models?.id || window.KYC_FLOW_STORE?.models?.id;
+      if (store) {
+        Object.assign(store, state);
+        window.parent?.KYC_FLOW_STORE?.save?.();
+      }
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) Object.assign(state, JSON.parse(raw));
+      } catch (_) {}
+      const store = window.parent?.KYC_FLOW_STORE?.models?.id || window.KYC_FLOW_STORE?.models?.id;
+      if (store) Object.assign(state, store);
+
+      renderTopPhoto();
+      document.getElementById("country").value = state.country ?? "United States";
+      document.getElementById("firstName").value = state.firstName || "";
+      document.getElementById("lastName").value = state.lastName || "";
+      document.getElementById("dob").value = state.dob || "";
+      document.getElementById("gender").value = state.gender || "Female";
+      document.getElementById("documentNumber").value = state.documentNumber || "";
+      document.getElementById("nationality").value = state.nationality || "American";
+      syncDocUI();
+      setImg("doc_result", state.doc_result, "Front preview");
+      setImg("doc_result_back", state.doc_result_back, "Back preview");
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function normalizeImage(dataUrl, sideLabel) {
+      const img = await loadImage(dataUrl);
+      if (!img) return dataUrl;
+      const canvas = document.createElement("canvas");
+      canvas.width = 1280;
+      canvas.height = 800;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const scale = Math.min((canvas.width - 80) / img.width, (canvas.height - 140) / img.height);
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      ctx.drawImage(img, Math.round((canvas.width - w) / 2), Math.round((canvas.height - h) / 2) + 16, w, h);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 28px system-ui, sans-serif";
+      ctx.fillText(`${state.documentType || "Document"} — ${sideLabel}`, 40, 56);
+      return canvas.toDataURL("image/jpeg", 0.92);
+    }
+
+    function bindFile(inputId, key, fallback, afterRender) {
+      document.getElementById(inputId).addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          state[key] = ev.target.result;
+          if (afterRender) afterRender();
+          else setImg(key, state[key], fallback);
+          save();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function buildDocumentCardAndSave() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1280;
+      canvas.height = 800;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#170b2d";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = "#8b5cf6";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 36px system-ui, sans-serif";
+      ctx.fillText(`${state.country || "United States"} — ${state.documentType || "Document"}`, 68, 96);
+
+      ctx.font = "26px system-ui, sans-serif";
+      ctx.fillStyle = "#ddd6fe";
+      ctx.fillText(`Name: ${state.firstName || "-"} ${state.lastName || "-"}`, 68, 165);
+      ctx.fillText(`DOB: ${state.dob || "-"}   Gender: ${state.gender || "-"}`, 68, 215);
+      ctx.fillText(`Doc No: ${state.documentNumber || "-"}   Nationality: ${state.nationality || "-"}`, 68, 265);
+
+      const topImg = await loadImage(state.topPhoto);
+      const frontImg = await loadImage(state.doc_result);
+      const backImg = await loadImage(state.doc_result_back);
+      if (topImg) ctx.drawImage(topImg, 960, 56, 240, 220);
+      if (frontImg) ctx.drawImage(frontImg, 68, 320, 540, 390);
+      if (backImg) ctx.drawImage(backImg, 672, 320, 540, 390);
+
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.94);
+      if (!state.doc_result) {
+        state.doc_result = dataUrl;
+        setImg("doc_result", state.doc_result, "Front preview");
+      }
+      save();
+
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      const safeName = `${(state.documentType || "document").replace(/\s+/g, "_")}_${Date.now()}.jpg`;
+      link.download = safeName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      const banner = document.getElementById("savedBanner");
+      banner.style.display = "block";
+    }
+
+    document.getElementById("topPhotoCard").addEventListener("click", () => {
+      document.getElementById("topPhotoInput").click();
+    });
+    bindFile("topPhotoInput", "topPhoto", "Add Photo", renderTopPhoto);
+
+    ["country", "firstName", "lastName", "dob", "gender", "documentNumber", "nationality"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", (e) => { state[id] = e.target.value; save(); });
+      document.getElementById(id).addEventListener("change", (e) => { state[id] = e.target.value; save(); });
+    });
+
+    document.getElementById("documentType").addEventListener("change", (e) => {
+      state.documentType = ALLOWED_TYPES.includes(e.target.value) ? e.target.value : "";
+      syncDocUI();
+      save();
+    });
+
+    document.querySelectorAll("#docPicker .doc-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.documentType = btn.dataset.type;
+        syncDocUI();
+        save();
+      });
+    });
+
+    bindFile("docFrontInput", "doc_result", "Front preview");
+    bindFile("docBackInput", "doc_result_back", "Back preview");
+
+    document.getElementById("processBtn").addEventListener("click", async () => {
+      if (state.doc_result) {
+        state.doc_result = await normalizeImage(state.doc_result, "FRONT");
+        setImg("doc_result", state.doc_result, "Front preview");
+      }
+      if (state.doc_result_back) {
+        state.doc_result_back = await normalizeImage(state.doc_result_back, "BACK");
+        setImg("doc_result_back", state.doc_result_back, "Back preview");
+      }
+      save();
+    });
+
+    document.getElementById("createDocBtn").addEventListener("click", buildDocumentCardAndSave);
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state.topPhoto = null;
+      state.country = "United States";
+      state.documentType = "";
+      state.firstName = "";
+      state.lastName = "";
+      state.dob = "";
+      state.gender = "Female";
+      state.documentNumber = "";
+      state.nationality = "American";
+      state.doc_result = null;
+      state.doc_result_back = null;
+      try { localStorage.removeItem(KEY); } catch (_) {}
+      document.getElementById("topPhotoInput").value = "";
+      document.getElementById("docFrontInput").value = "";
+      document.getElementById("docBackInput").value = "";
+      document.getElementById("savedBanner").style.display = "none";
+      load();
+      save();
+    });
+
+    load();
+  </script>
+</body>
+</html>
