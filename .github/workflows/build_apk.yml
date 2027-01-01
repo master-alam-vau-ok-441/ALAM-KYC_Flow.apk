@@ -16,7 +16,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Backup www, config, and InstalledAppsPlugin
+      - name: Backup www, config, and native plugins
         shell: bash
         run: |
           set -e
@@ -40,14 +40,15 @@ jobs:
             cp ALAM-KYC_Flow.apk-main/capacitor.config.json /tmp/kyc_backup/capacitor.config.json
           fi
 
-          PLUGIN_PATH="android/app/src/main/java/com/kycflow/app/InstalledAppsPlugin.java"
-          ALT_PLUGIN_PATH="ALAM-KYC_Flow.apk-main/android/app/src/main/java/com/kycflow/app/InstalledAppsPlugin.java"
-
-          if [ -f "$PLUGIN_PATH" ]; then
-            cp "$PLUGIN_PATH" /tmp/kyc_backup/InstalledAppsPlugin.java
-          elif [ -f "$ALT_PLUGIN_PATH" ]; then
-            cp "$ALT_PLUGIN_PATH" /tmp/kyc_backup/InstalledAppsPlugin.java
-          fi
+          for plugin in InstalledAppsPlugin.java MediaStorePlugin.java; do
+            P1="android/app/src/main/java/com/kycflow/app/${plugin}"
+            P2="ALAM-KYC_Flow.apk-main/android/app/src/main/java/com/kycflow/app/${plugin}"
+            if [ -f "$P1" ]; then
+              cp "$P1" "/tmp/kyc_backup/${plugin}"
+            elif [ -f "$P2" ]; then
+              cp "$P2" "/tmp/kyc_backup/${plugin}"
+            fi
+          done
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
@@ -69,9 +70,6 @@ jobs:
           export ANDROID_SDK_ROOT="$SDK_ROOT"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-
-          ls -la "$SDK_ROOT/platforms" || true
-          ls -la "$SDK_ROOT/build-tools" || true
 
           SDKMANAGER=""
           for c in \
@@ -146,39 +144,46 @@ jobs:
             npx cap add android
           fi
 
-      - name: Restore InstalledAppsPlugin, register MainActivity, and update AndroidManifest
+      - name: Restore plugins, register MainActivity, and update AndroidManifest
         shell: bash
         run: |
           set -e
+          PLUGIN_DIR="android/app/src/main/java/com/kycflow/app"
+          mkdir -p "$PLUGIN_DIR"
 
-          if [ -f "/tmp/kyc_backup/InstalledAppsPlugin.java" ]; then
-            TARGET_PLUGIN="android/app/src/main/java/com/kycflow/app/InstalledAppsPlugin.java"
-            mkdir -p "$(dirname "$TARGET_PLUGIN")"
-            cp /tmp/kyc_backup/InstalledAppsPlugin.java "$TARGET_PLUGIN"
-          fi
+          for plugin in InstalledAppsPlugin.java MediaStorePlugin.java; do
+            if [ -f "/tmp/kyc_backup/${plugin}" ]; then
+              cp "/tmp/kyc_backup/${plugin}" "${PLUGIN_DIR}/${plugin}"
+            fi
+          done
 
-          MAIN_ACTIVITY="android/app/src/main/java/com/kycflow/app/MainActivity.java"
+          MAIN_ACTIVITY="${PLUGIN_DIR}/MainActivity.java"
           if [ -f "$MAIN_ACTIVITY" ]; then
             python3 - <<'PY'
           from pathlib import Path
           p = Path("android/app/src/main/java/com/kycflow/app/MainActivity.java")
           txt = p.read_text(encoding="utf-8")
-          if "registerPlugin(InstalledAppsPlugin.class);" not in txt:
-              if "import com.getcapacitor.BridgeActivity;" in txt and "import android.os.Bundle;" not in txt:
-                  txt = txt.replace(
-                      "import com.getcapacitor.BridgeActivity;",
-                      "import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;",
-                      1,
-                  )
-              if "public class MainActivity extends BridgeActivity {" in txt:
-                  override = """public class MainActivity extends BridgeActivity {
+          if "import com.getcapacitor.BridgeActivity;" in txt and "import android.os.Bundle;" not in txt:
+              txt = txt.replace(
+                  "import com.getcapacitor.BridgeActivity;",
+                  "import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;",
+                  1,
+              )
+          if "public class MainActivity extends BridgeActivity {" in txt and "onCreate(" not in txt:
+              override = """public class MainActivity extends BridgeActivity {
             @Override
             public void onCreate(Bundle savedInstanceState) {
               registerPlugin(InstalledAppsPlugin.class);
+              registerPlugin(MediaStorePlugin.class);
               super.onCreate(savedInstanceState);
             }"""
-                  txt = txt.replace("public class MainActivity extends BridgeActivity {", override, 1)
-              p.write_text(txt, encoding="utf-8")
+              txt = txt.replace("public class MainActivity extends BridgeActivity {", override, 1)
+          else:
+              if "registerPlugin(InstalledAppsPlugin.class);" not in txt:
+                  txt = txt.replace("super.onCreate(savedInstanceState);", "registerPlugin(InstalledAppsPlugin.class);\n    super.onCreate(savedInstanceState);", 1)
+              if "registerPlugin(MediaStorePlugin.class);" not in txt:
+                  txt = txt.replace("super.onCreate(savedInstanceState);", "registerPlugin(MediaStorePlugin.class);\n    super.onCreate(savedInstanceState);", 1)
+          p.write_text(txt, encoding="utf-8")
           PY
           fi
 
