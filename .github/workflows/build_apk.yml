@@ -1,0 +1,208 @@
+name: Build KYC Flow APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Backup www and InstalledAppsPlugin
+        shell: bash
+        run: |
+          set -e
+          mkdir -p /tmp/kyc_backup
+
+          if [ -d "www" ]; then
+            cp -r www /tmp/kyc_backup/www
+          elif [ -d "ALAM-KYC_Flow.apk-main/www" ]; then
+            cp -r ALAM-KYC_Flow.apk-main/www /tmp/kyc_backup/www
+          fi
+
+          if [ -f "package.json" ]; then
+            cp package.json /tmp/kyc_backup/package.json
+          elif [ -f "ALAM-KYC_Flow.apk-main/package.json" ]; then
+            cp ALAM-KYC_Flow.apk-main/package.json /tmp/kyc_backup/package.json
+          fi
+
+          if [ -f "capacitor.config.json" ]; then
+            cp capacitor.config.json /tmp/kyc_backup/capacitor.config.json
+          elif [ -f "ALAM-KYC_Flow.apk-main/capacitor.config.json" ]; then
+            cp ALAM-KYC_Flow.apk-main/capacitor.config.json /tmp/kyc_backup/capacitor.config.json
+          fi
+
+          PLUGIN_PATH="android/app/src/main/java/com/kycflow/app/InstalledAppsPlugin.java"
+          ALT_PLUGIN_PATH="ALAM-KYC_Flow.apk-main/android/app/src/main/java/com/kycflow/app/InstalledAppsPlugin.java"
+
+          if [ -f "$PLUGIN_PATH" ]; then
+            cp "$PLUGIN_PATH" /tmp/kyc_backup/InstalledAppsPlugin.java
+          elif [ -f "$ALT_PLUGIN_PATH" ]; then
+            cp "$ALT_PLUGIN_PATH" /tmp/kyc_backup/InstalledAppsPlugin.java
+          fi
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: "34"
+          build-tools: "34.0.0"
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore root files and generate Capacitor Android if needed
+        shell: bash
+        run: |
+          set -e
+
+          if [ -d "/tmp/kyc_backup/www" ]; then
+            rm -rf www
+            cp -r /tmp/kyc_backup/www ./www
+          fi
+
+          if [ -f "/tmp/kyc_backup/package.json" ] && [ ! -f "package.json" ]; then
+            cp /tmp/kyc_backup/package.json ./package.json
+          fi
+
+          if [ -f "/tmp/kyc_backup/capacitor.config.json" ] && [ ! -f "capacitor.config.json" ]; then
+            cp /tmp/kyc_backup/capacitor.config.json ./capacitor.config.json
+          fi
+
+          if [ ! -f "package.json" ]; then
+            cat > package.json <<'EOF'
+          {
+            "name": "alam-kyc-flow",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/android": "^6.0.0",
+              "@capacitor/core": "^6.0.0"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "^6.0.0"
+            }
+          }
+          EOF
+          fi
+
+          if [ ! -f "capacitor.config.json" ]; then
+            cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.kycflow.app",
+            "appName": "Alamgir KYC Flow APK",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https"
+            }
+          }
+          EOF
+          fi
+
+          npm install --no-audit --no-fund
+
+          if [ ! -f "android/gradle/wrapper/gradle-wrapper.jar" ] || [ ! -f "android/build.gradle" ] || [ ! -f "android/settings.gradle" ] || [ ! -f "android/app/build.gradle" ]; then
+            rm -rf android
+            npx cap add android
+          fi
+
+      - name: Restore InstalledAppsPlugin, register MainActivity, and update AndroidManifest
+        shell: bash
+        run: |
+          set -e
+
+          if [ -f "/tmp/kyc_backup/InstalledAppsPlugin.java" ]; then
+            TARGET_PLUGIN="android/app/src/main/java/com/kycflow/app/InstalledAppsPlugin.java"
+            mkdir -p "$(dirname "$TARGET_PLUGIN")"
+            cp /tmp/kyc_backup/InstalledAppsPlugin.java "$TARGET_PLUGIN"
+          fi
+
+          MAIN_ACTIVITY="android/app/src/main/java/com/kycflow/app/MainActivity.java"
+          if [ -f "$MAIN_ACTIVITY" ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/java/com/kycflow/app/MainActivity.java")
+          txt = p.read_text(encoding="utf-8")
+          if "registerPlugin(InstalledAppsPlugin.class);" not in txt:
+              if "import com.getcapacitor.BridgeActivity;" in txt and "import android.os.Bundle;" not in txt:
+                  txt = txt.replace(
+                      "import com.getcapacitor.BridgeActivity;",
+                      "import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;",
+                      1,
+                  )
+              if "public class MainActivity extends BridgeActivity {" in txt:
+                  override = """public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(InstalledAppsPlugin.class);
+              super.onCreate(savedInstanceState);
+            }"""
+                  txt = txt.replace("public class MainActivity extends BridgeActivity {", override, 1)
+              p.write_text(txt, encoding="utf-8")
+          PY
+          fi
+
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST" ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          txt = p.read_text(encoding="utf-8")
+
+          for perm in [
+              '<uses-permission android:name="android.permission.INTERNET" />',
+              '<uses-permission android:name="android.permission.CAMERA" />',
+              '<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
+              '<uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />',
+          ]:
+              if perm not in txt:
+                  txt = txt.replace("<application", perm + "\n    <application", 1)
+
+          queries = """    <queries>
+              <intent>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+              </intent>
+            </queries>"""
+          if "<queries>" not in txt:
+              txt = txt.replace("<application", queries + "\n\n    <application", 1)
+
+          p.write_text(txt, encoding="utf-8")
+          PY
+          fi
+
+      - name: Capacitor sync android
+        shell: bash
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        shell: bash
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALAM-KYC_Flow-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
