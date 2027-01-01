@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VCam Control</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0b0f19; color: #f1f5f9; padding: 14px; padding-bottom: 36px; }
+    .card { background: #131b2e; border: 1px solid #23304c; border-radius: 12px; padding: 14px; }
+    h1 { font-size: 18px; margin-bottom: 12px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .sub { display: block; font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    input[type="checkbox"] { width: 20px; height: 20px; accent-color: #3b82f6; cursor: pointer; }
+    .field { margin-top: 12px; }
+    label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 5px; }
+    input[type="text"], select, button {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #23304c;
+      background: #0b0f19; color: #f8fafc; font-size: 14px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-id { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    button { background: #3b82f6; border: none; font-weight: 600; cursor: pointer; width: auto; padding: 10px 14px; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .btn-row button { width: 100%; }
+    .btn-sec { background: #1e293b; border: 1px solid #23304c; }
+    .preview-wrap { margin-top: 14px; background: #0b0f19; border: 1px solid #23304c; border-radius: 10px; padding: 10px; }
+    canvas { width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; background: #020617; display: block; }
+    .log { margin-top: 10px; background: #0b0f19; border: 1px solid #23304c; border-radius: 8px; padding: 10px; font-size: 12px; color: #34d399; white-space: pre-line; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>VCam</h1>
+
+    <div class="row">
+      <div><span>Remove Detection</span><span class="sub">vcamRemoveDetection</span></div>
+      <input type="checkbox" id="vcamRemoveDetection" />
+    </div>
+
+    <div class="row">
+      <div><span>Liveness Detection</span><span class="sub">vcamLivenessDetection</span></div>
+      <input type="checkbox" id="vcamLivenessDetection" />
+    </div>
+
+    <div class="row">
+      <div><span>Face Matching</span><span class="sub">vcamFaceMatching</span></div>
+      <input type="checkbox" id="vcamFaceMatching" />
+    </div>
+
+    <div class="row">
+      <div><span>Remove Biometric</span><span class="sub">vcamRemoveBiometric</span></div>
+      <input type="checkbox" id="vcamRemoveBiometric" />
+    </div>
+
+    <div class="row">
+      <div><span>Random Device ID</span><span class="sub">vcamRandomDeviceId (SIM_DEV_...)</span></div>
+      <input type="checkbox" id="vcamRandomDeviceIdEnabled" />
+    </div>
+
+    <div class="field" id="simIdField">
+      <label>Device ID</label>
+      <div class="grid-id">
+        <input type="text" id="vcamRandomDeviceId" value="SIM_DEV_000000" readonly />
+        <button type="button" id="genIdBtn">নতুন SIM_DEV</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div><span>App Hijack Enabled</span><span class="sub">vcamAppHijackEnabled</span></div>
+      <input type="checkbox" id="vcamAppHijackEnabled" />
+    </div>
+
+    <div class="field">
+      <label>Selected App (vcamSelectedApp)</label>
+      <input type="text" id="vcamSelectedApp" placeholder="com.target.app" />
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label>Resolution</label>
+        <select id="resolution">
+          <option value="1080p FHD" selected>1080p FHD</option>
+          <option value="720p HD">720p HD</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>FPS</label>
+        <select id="fps">
+          <option value="30" selected>30</option>
+          <option value="60">60</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" id="startLoopBtn">Start Frame Loop</button>
+      <button type="button" class="btn-sec" id="stopLoopBtn">Stop Loop</button>
+    </div>
+
+    <div class="preview-wrap">
+      <canvas id="vcamCanvas" width="1920" height="1080"></canvas>
+    </div>
+
+    <div class="log" id="vcamLog">Ready: 1080p FHD @ 30 FPS</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "kyc_flow_vcam_only_v1";
+    const defaults = {
+      vcamRemoveDetection: false,
+      vcamLivenessDetection: false,
+      vcamFaceMatching: false,
+      vcamRemoveBiometric: false,
+      vcamRandomDeviceIdEnabled: true,
+      vcamRandomDeviceId: "SIM_DEV_000000",
+      vcamAppHijackEnabled: false,
+      vcamSelectedApp: "",
+      resolution: "1080p FHD",
+      fps: 30
+    };
+
+    let state = { ...defaults };
+    let timer = null;
+    let frame = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = { ...defaults, ...JSON.parse(raw) };
+      } catch (_) {}
+
+      const parentStore = window.parent?.KYC_FLOW_STORE?.models?.vcam || window.KYC_FLOW_STORE?.models?.vcam;
+      if (parentStore) {
+        state = {
+          ...state,
+          vcamRemoveDetection: Boolean(parentStore.vcamRemoveDetection),
+          vcamLivenessDetection: Boolean(parentStore.vcamLivenessDetection),
+          vcamFaceMatching: Boolean(parentStore.vcamFaceMatching),
+          vcamRemoveBiometric: Boolean(parentStore.vcamRemoveBiometric),
+          vcamRandomDeviceId: parentStore.vcamRandomDeviceId || state.vcamRandomDeviceId,
+          vcamAppHijackEnabled: Boolean(parentStore.vcamAppHijackEnabled),
+          vcamSelectedApp: parentStore.vcamSelectedApp || state.vcamSelectedApp,
+          resolution: parentStore.resolution || state.resolution,
+          fps: Number(parentStore.fps) || state.fps
+        };
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const store = window.parent?.KYC_FLOW_STORE || window.KYC_FLOW_STORE;
+      if (store?.models?.vcam) {
+        Object.assign(store.models.vcam, {
+          vcamRemoveDetection: state.vcamRemoveDetection,
+          vcamLivenessDetection: state.vcamLivenessDetection,
+          vcamFaceMatching: state.vcamFaceMatching,
+          vcamRemoveBiometric: state.vcamRemoveBiometric,
+          vcamRandomDeviceId: state.vcamRandomDeviceId,
+          vcamAppHijackEnabled: state.vcamAppHijackEnabled,
+          vcamSelectedApp: state.vcamSelectedApp,
+          resolution: state.resolution,
+          fps: state.fps
+        });
+        store.save?.();
+      }
+      renderLog();
+      drawFrame();
+    }
+
+    function genSimDeviceId() {
+      const code = Math.floor(100000 + Math.random() * 900000);
+      state.vcamRandomDeviceId = `SIM_DEV_${code}`;
+      document.getElementById("vcamRandomDeviceId").value = state.vcamRandomDeviceId;
+      saveState();
+    }
+
+    function syncInputs() {
+      ["vcamRemoveDetection","vcamLivenessDetection","vcamFaceMatching","vcamRemoveBiometric","vcamRandomDeviceIdEnabled","vcamAppHijackEnabled"]
+        .forEach(k => document.getElementById(k).checked = Boolean(state[k]));
+      document.getElementById("vcamRandomDeviceId").value = state.vcamRandomDeviceId;
+      document.getElementById("simIdField").style.display = state.vcamRandomDeviceIdEnabled ? "block" : "none";
+      document.getElementById("vcamSelectedApp").value = state.vcamSelectedApp;
+      document.getElementById("resolution").value = state.resolution;
+      document.getElementById("fps").value = String(state.fps);
+
+      const canvas = document.getElementById("vcamCanvas");
+      if (state.resolution === "720p HD") {
+        canvas.width = 1280;
+        canvas.height = 720;
+      } else {
+        canvas.width = 1920;
+        canvas.height = 1080;
+      }
+    }
+
+    function renderLog() {
+      const activeFlags = [
+        state.vcamRemoveDetection && "RemoveDetection",
+        state.vcamLivenessDetection && "LivenessDetection",
+        state.vcamFaceMatching && "FaceMatching",
+        state.vcamRemoveBiometric && "RemoveBiometric",
+        state.vcamAppHijackEnabled && "AppHijack"
+      ].filter(Boolean);
+
+      document.getElementById("vcamLog").textContent = [
+        `Resolution: ${state.resolution} @ ${state.fps} FPS`,
+        `DeviceID: ${state.vcamRandomDeviceIdEnabled ? state.vcamRandomDeviceId : "OFF"}`,
+        `TargetApp: ${state.vcamSelectedApp || "NONE"}`,
+        `Flags: ${activeFlags.length ? activeFlags.join(", ") : "NONE"}`
+      ].join("\n");
+    }
+
+    function drawFrame() {
+      const canvas = document.getElementById("vcamCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.fillStyle = "#020617";
+      ctx.fillRect(0, 0, w, h);
+
+      const x = (Math.sin(frame * 0.08) * 0.5 + 0.5) * (w - 240);
+      ctx.strokeStyle = "#3b82f6";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(40, 40, w - 80, h - 80);
+
+      ctx.fillStyle = "#1d4ed8";
+      ctx.fillRect(x, h / 2 - 40, 240, 80);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 44px system-ui, sans-serif";
+      ctx.fillText(`VCAM ${state.resolution} | ${state.fps} FPS`, 80, 120);
+      ctx.font = "32px monospace";
+      ctx.fillText(`ID: ${state.vcamRandomDeviceIdEnabled ? state.vcamRandomDeviceId : "DISABLED"}`, 80, 180);
+      ctx.fillText(`APP: ${state.vcamSelectedApp || "none"}`, 80, 230);
+    }
+
+    function startLoop() {
+      stopLoop();
+      const interval = Math.max(16, Math.round(1000 / Number(state.fps || 30)));
+      timer = setInterval(() => {
+        frame += 1;
+        drawFrame();
+      }, interval);
+    }
+
+    function stopLoop() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    ["vcamRemoveDetection","vcamLivenessDetection","vcamFaceMatching","vcamRemoveBiometric","vcamRandomDeviceIdEnabled","vcamAppHijackEnabled"]
+      .forEach(k => {
+        document.getElementById(k).addEventListener("change", e => {
+          state[k] = e.target.checked;
+          if (k === "vcamRandomDeviceIdEnabled" && state[k] && state.vcamRandomDeviceId === "SIM_DEV_000000") {
+            genSimDeviceId();
+            syncInputs();
+            return;
+          }
+          syncInputs();
+          saveState();
+        });
+      });
+
+    document.getElementById("genIdBtn").addEventListener("click", genSimDeviceId);
+    document.getElementById("vcamSelectedApp").addEventListener("input", e => {
+      state.vcamSelectedApp = e.target.value.trim();
+      saveState();
+    });
+    document.getElementById("resolution").addEventListener("change", e => {
+      state.resolution = e.target.value;
+      syncInputs();
+      saveState();
+    });
+    document.getElementById("fps").addEventListener("change", e => {
+      state.fps = Number(e.target.value);
+      saveState();
+      if (timer) startLoop();
+    });
+
+    document.getElementById("startLoopBtn").addEventListener("click", startLoop);
+    document.getElementById("stopLoopBtn").addEventListener("click", stopLoop);
+
+    loadState();
+    syncInputs();
+    renderLog();
+    drawFrame();
+  </script>
+</body>
+</html>
