@@ -60,39 +60,16 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Setup Android SDK (without legacy tools trigger)
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          api-level: "34"
-
-      - name: Ensure SDK packages & licenses
-        shell: bash
-        run: |
-          set -e
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
-          export ANDROID_HOME="$SDK_ROOT"
-          export ANDROID_SDK_ROOT="$SDK_ROOT"
-
-          SDKMANAGER=""
-          for candidate in \
-            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
-            "$SDK_ROOT/cmdline-tools/bin/sdkmanager" \
-            "$(command -v sdkmanager 2>/dev/null || true)"; do
-            if [ -n "$candidate" ] && [ -x "$candidate" ]; then
-              SDKMANAGER="$candidate"
-              break
-            fi
-          done
-
-          if [ -n "$SDKMANAGER" ]; then
-            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
-            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
-              "platform-tools" \
-              "platforms;android-34" \
-              "build-tools;34.0.0" || true
-          else
-            echo "sdkmanager binary not found; relying on runner preinstalled SDK."
-          fi
+          cmdline-tools-version: "11.0"
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: true
+          packages: |
+            platform-tools
+            platforms;android-34
+            build-tools;34.0.0
 
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v4
