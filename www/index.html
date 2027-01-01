@@ -88,6 +88,71 @@
     }
     .preview { margin-top: 8px; padding: 10px; border: 1px dashed #58319c; border-radius: 12px; text-align: center; font-size: 12px; color: #cbd5e1; }
     .preview img, .preview video { max-width: 100%; border-radius: 8px; }
+
+    .id-photo-box {
+      border: 2px dashed rgba(245, 158, 11, 0.72);
+      border-radius: 18px;
+      background: rgba(24, 13, 46, 0.9);
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .id-photo-box input[type="file"] { display: none; }
+    .id-photo-box img {
+      max-height: 180px;
+      border-radius: 12px;
+      display: block;
+      margin: 0 auto 8px;
+    }
+    .id-photo-label {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-top: 8px;
+    }
+    .id-cam-icon {
+      color: #f59e0b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .id-form-card {
+      background: #1b0f35;
+      border: 1px solid #3c2073;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .id-section-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-bottom: 14px;
+    }
+    .id-req { color: #f43f5e; }
+    .id-create-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(90deg, #b45309, #f59e0b);
+      color: #0b0617;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .id-create-btn:disabled {
+      background: #4b3b2f;
+      color: #cbd5e1;
+      cursor: not-allowed;
+    }
   </style>
 </head>
 <body>
@@ -212,10 +277,37 @@
       <button class="back-btn" data-back type="button">Back to Hub</button>
       <strong>CREATE DOC</strong>
     </div>
-    <div class="card">
+
+    <label class="id-photo-box" for="idTopPhotoInput">
+      <input type="file" id="idTopPhotoInput" accept="image/*" />
+      <div id="idTopPhotoPreview">
+        <span class="id-cam-icon">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M9 3L7.17 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.17L15 3H9zm3 14a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-2a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/>
+          </svg>
+        </span>
+        <div class="id-photo-label">Add Photo</div>
+      </div>
+    </label>
+
+    <div class="id-form-card">
+      <div class="id-section-title">Document Information</div>
+
       <div class="field">
-        <label>Document Type (United States)</label>
+        <label>Country <span class="id-req">*</span></label>
+        <select id="idCountry">
+          <option value="">Select country of identity</option>
+          <option value="United States">United States</option>
+          <option value="United Kingdom">United Kingdom</option>
+          <option value="Canada">Canada</option>
+          <option value="Bangladesh">Bangladesh</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Document Type <span class="id-req">*</span></label>
         <select id="documentType">
+          <option value="">Select document type</option>
           <option value="Passport">Passport</option>
           <option value="Passport Card">Passport Card</option>
           <option value="Driver’s License (REAL ID)">Driver’s License (REAL ID)</option>
@@ -229,13 +321,53 @@
           <option value="Voter Registration Card">Voter Registration Card</option>
         </select>
       </div>
+
       <div class="grid-2">
-        <div class="field"><label>doc_result (Front)</label><input type="file" id="docFrontInput" accept="image/*" /><div class="preview" id="doc_result">None</div></div>
-        <div class="field"><label>doc_result_back (Back)</label><input type="file" id="docBackInput" accept="image/*" /><div class="preview" id="doc_result_back">None</div></div>
+        <div class="field">
+          <label>First Name <span class="id-req">*</span></label>
+          <input type="text" id="idFirstName" placeholder="Enter first name" />
+        </div>
+        <div class="field">
+          <label>Last Name <span class="id-req">*</span></label>
+          <input type="text" id="idLastName" placeholder="Enter last name" />
+        </div>
       </div>
-      <button class="action" id="saveDocBtn" type="button">Save Document</button>
-      <div class="log" id="docLog">Ready</div>
+
+      <div class="field">
+        <label>Date of Birth <span class="id-req">*</span></label>
+        <input type="date" id="idDob" />
+      </div>
+
+      <div class="field">
+        <label>Gender</label>
+        <select id="idGender">
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>doc_result (Front)</label>
+          <input type="file" id="docFrontInput" accept="image/*" />
+          <div class="preview" id="doc_result">None</div>
+        </div>
+        <div class="field">
+          <label>doc_result_back (Back)</label>
+          <input type="file" id="docBackInput" accept="image/*" />
+          <div class="preview" id="doc_result_back">None</div>
+        </div>
+      </div>
     </div>
+
+    <button class="id-create-btn" id="saveDocBtn" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/>
+      </svg>
+      Create Document
+    </button>
+    <div class="log" id="docLog">Ready</div>
   </section>
 
   <script>
@@ -247,7 +379,7 @@
         vcamAppHijackEnabled: false, vcamSelectedApp: "", resolution: "1080p FHD", fps: 30
       },
       deepfake: { deepfakeModel: "Avatar Alpha (CEO)", deepfakePhoto1: null, deepfakePhoto2: null, deepfakePrompt: "", deepfakeResultVideo: null, outputMode: "video" },
-      id: { documentType: "Passport", doc_result: null, doc_result_back: null },
+      id: { topPhoto: null, country: "", documentType: "", firstName: "", lastName: "", dob: "", gender: "Male", doc_result: null, doc_result_back: null },
       obs: { obsIp: "127.0.0.1", obsPort: 4455, obsSecret: "", obsScene: "Virtual Stage" }
     };
 
@@ -298,6 +430,22 @@
       el.innerHTML = src ? `<img src="${src}" alt="${id}" />` : "None";
     }
 
+    function renderTopPhotoPreview(src) {
+      const box = document.getElementById("idTopPhotoPreview");
+      if (!box) return;
+      if (src) {
+        box.innerHTML = `<img src="${src}" alt="Add Photo" /><div class="id-photo-label">Change Photo</div>`;
+      } else {
+        box.innerHTML = `
+          <span class="id-cam-icon">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M9 3L7.17 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.17L15 3H9zm3 14a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-2a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/>
+            </svg>
+          </span>
+          <div class="id-photo-label">Add Photo</div>`;
+      }
+    }
+
     function hydrate() {
       const { vcam, deepfake, id, obs } = store.models;
       ["vcamRemoveDetection","vcamLivenessDetection","vcamFaceMatching","vcamRemoveBiometric","vcamAppHijackEnabled"]
@@ -322,7 +470,13 @@
       document.getElementById("obsSecret").value = obs.obsSecret || "";
       document.getElementById("obsScene").value = obs.obsScene || "Virtual Stage";
 
-      document.getElementById("documentType").value = id.documentType || "Passport";
+      document.getElementById("idCountry").value = id.country || "";
+      document.getElementById("documentType").value = id.documentType || "";
+      document.getElementById("idFirstName").value = id.firstName || "";
+      document.getElementById("idLastName").value = id.lastName || "";
+      document.getElementById("idDob").value = id.dob || "";
+      document.getElementById("idGender").value = id.gender || "Male";
+      renderTopPhotoPreview(id.topPhoto);
       renderPreview("doc_result", id.doc_result);
       renderPreview("doc_result_back", id.doc_result_back);
       drawVcam();
@@ -401,6 +555,11 @@
     });
     readImg("dfFaceInput", src => { store.models.deepfake.deepfakePhoto1 = src; store.save(); hydrate(); });
     readImg("dfTargetInput", src => { store.models.deepfake.deepfakePhoto2 = src; store.save(); hydrate(); });
+    readImg("idTopPhotoInput", src => {
+      store.models.id.topPhoto = src;
+      store.save();
+      renderTopPhotoPreview(src);
+    });
     readImg("docFrontInput", src => { store.models.id.doc_result = src; store.save(); hydrate(); });
     readImg("docBackInput", src => { store.models.id.doc_result_back = src; store.save(); hydrate(); });
 
@@ -437,9 +596,16 @@
     });
 
     document.getElementById("saveDocBtn").addEventListener("click", () => {
-      store.models.id.documentType = document.getElementById("documentType").value;
+      const idm = store.models.id;
+      idm.country = document.getElementById("idCountry").value;
+      idm.documentType = document.getElementById("documentType").value;
+      idm.firstName = document.getElementById("idFirstName").value.trim();
+      idm.lastName = document.getElementById("idLastName").value.trim();
+      idm.dob = document.getElementById("idDob").value;
+      idm.gender = document.getElementById("idGender").value;
       store.save();
-      document.getElementById("docLog").textContent = `Saved: ${store.models.id.documentType}`;
+      document.getElementById("docLog").textContent =
+        `Saved: ${idm.country || "No country"} | ${idm.documentType || "No type"} | ${idm.firstName} ${idm.lastName}`;
     });
 
     (async () => {
