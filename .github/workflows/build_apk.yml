@@ -99,6 +99,9 @@ jobs:
             cp -r /tmp/kyc_backup/www ./www
           fi
 
+          test -f www/index.html
+          test -f www/bg-face.jpg || echo "Warning: www/bg-face.jpg not found in repo"
+
           if [ -f "/tmp/kyc_backup/package.json" ] && [ ! -f "package.json" ]; then
             cp /tmp/kyc_backup/package.json ./package.json
           fi
@@ -151,47 +154,58 @@ jobs:
           PLUGIN_DIR="android/app/src/main/java/com/kycflow/app"
           mkdir -p "$PLUGIN_DIR"
 
-          for plugin in InstalledAppsPlugin.java MediaStorePlugin.java; do
-            if [ -f "/tmp/kyc_backup/${plugin}" ]; then
-              cp "/tmp/kyc_backup/${plugin}" "${PLUGIN_DIR}/${plugin}"
-            fi
-          done
+          HAS_INSTALLED_APPS=0
+          HAS_MEDIA_STORE=0
+
+          if [ -f "/tmp/kyc_backup/InstalledAppsPlugin.java" ]; then
+            cp "/tmp/kyc_backup/InstalledAppsPlugin.java" "${PLUGIN_DIR}/InstalledAppsPlugin.java"
+            HAS_INSTALLED_APPS=1
+          fi
+
+          if [ -f "/tmp/kyc_backup/MediaStorePlugin.java" ]; then
+            cp "/tmp/kyc_backup/MediaStorePlugin.java" "${PLUGIN_DIR}/MediaStorePlugin.java"
+            HAS_MEDIA_STORE=1
+          fi
 
           MAIN_ACTIVITY="${PLUGIN_DIR}/MainActivity.java"
           if [ -f "$MAIN_ACTIVITY" ]; then
-            python3 - <<'PY'
+            HAS_INSTALLED_APPS="$HAS_INSTALLED_APPS" HAS_MEDIA_STORE="$HAS_MEDIA_STORE" python3 - <<'PY'
+          import os
           from pathlib import Path
+
           p = Path("android/app/src/main/java/com/kycflow/app/MainActivity.java")
           txt = p.read_text(encoding="utf-8")
 
-          if "import com.getcapacitor.BridgeActivity;" in txt and "import android.os.Bundle;" not in txt:
-              txt = txt.replace(
-                  "import com.getcapacitor.BridgeActivity;",
-                  "import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;",
-                  1,
-              )
+          regs = []
+          if os.environ.get("HAS_INSTALLED_APPS") == "1":
+              regs.append("registerPlugin(InstalledAppsPlugin.class);")
+          if os.environ.get("HAS_MEDIA_STORE") == "1":
+              regs.append("registerPlugin(MediaStorePlugin.class);")
 
-          regs = [
-              "registerPlugin(InstalledAppsPlugin.class);",
-              "registerPlugin(MediaStorePlugin.class);",
-          ]
+          if regs:
+              if "import com.getcapacitor.BridgeActivity;" in txt and "import android.os.Bundle;" not in txt:
+                  txt = txt.replace(
+                      "import com.getcapacitor.BridgeActivity;",
+                      "import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;",
+                      1,
+                  )
 
-          if "public class MainActivity extends BridgeActivity {" in txt and "onCreate(" not in txt:
-              reg_block = "\n      ".join(regs)
-              override = f"""public class MainActivity extends BridgeActivity {{
+              if "public class MainActivity extends BridgeActivity {" in txt and "onCreate(" not in txt:
+                  reg_block = "\n    ".join(regs)
+                  override = f"""public class MainActivity extends BridgeActivity {{
             @Override
             public void onCreate(Bundle savedInstanceState) {{
               {reg_block}
               super.onCreate(savedInstanceState);
             }}"""
-              txt = txt.replace("public class MainActivity extends BridgeActivity {", override, 1)
-          elif "super.onCreate(savedInstanceState);" in txt:
-              missing = [r for r in regs if r not in txt]
-              if missing:
-                  insert_block = "\n    ".join(missing) + "\n    super.onCreate(savedInstanceState);"
-                  txt = txt.replace("super.onCreate(savedInstanceState);", insert_block, 1)
+                  txt = txt.replace("public class MainActivity extends BridgeActivity {", override, 1)
+              elif "super.onCreate(savedInstanceState);" in txt:
+                  missing = [r for r in regs if r not in txt]
+                  if missing:
+                      insert_block = "\n    ".join(missing) + "\n    super.onCreate(savedInstanceState);"
+                      txt = txt.replace("super.onCreate(savedInstanceState);", insert_block, 1)
 
-          p.write_text(txt, encoding="utf-8")
+              p.write_text(txt, encoding="utf-8")
           PY
           fi
 
@@ -224,13 +238,17 @@ jobs:
           PY
           fi
 
-      - name: Capacitor sync android
+      - name: Capacitor sync android and verify assets
         shell: bash
-        run: npx cap sync android
+        run: |
+          set -e
+          npx cap sync android
+          ls -la android/app/src/main/assets/public/
 
       - name: Build Debug APK
         shell: bash
         run: |
+          set -e
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
