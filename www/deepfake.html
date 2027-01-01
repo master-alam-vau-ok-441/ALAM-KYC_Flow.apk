@@ -61,6 +61,10 @@
 
   <script>
     const KEY = "kyc_flow_deepfake_exact_v1";
+    const CONFIG_KEY = "kyc_flow_deepfake_api_config_v1";
+    const DEFAULT_API_ENDPOINT = "/api/deepfake/generate";
+    const DEFAULT_API_KEY = "";
+
     const state = {
       deepfakeModel: "Avatar Alpha (CEO)",
       deepfakePhoto1: null,
@@ -69,13 +73,34 @@
       deepfakeResultVideo: null
     };
 
+    function getApiConfig() {
+      let endpoint = DEFAULT_API_ENDPOINT;
+      let apiKey = DEFAULT_API_KEY;
+      try {
+        const raw = localStorage.getItem(CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.endpoint) endpoint = parsed.endpoint;
+          if (parsed.apiKey) apiKey = parsed.apiKey;
+        }
+      } catch (_) {}
+
+      const parentCfg = window.parent?.KYC_FLOW_API_CONFIG || window.KYC_FLOW_API_CONFIG;
+      if (parentCfg?.endpoint) endpoint = parentCfg.endpoint;
+      if (parentCfg?.apiKey) apiKey = parentCfg.apiKey;
+
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get("api")) endpoint = urlParams.get("api");
+
+      return { endpoint, apiKey };
+    }
+
     function save() {
       try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {}
       const store = window.parent?.KYC_FLOW_STORE?.models?.deepfake || window.KYC_FLOW_STORE?.models?.deepfake;
       if (store) {
         Object.assign(store, state);
         window.parent?.KYC_FLOW_STORE?.save?.();
-        window.KYC_FLOW_STORE?.save?.();
       }
     }
 
@@ -134,10 +159,78 @@
       });
     }
 
-    async function generateVideo() {
+    function buildHeaders(apiKey) {
+      const origin = window.location.origin;
+      const headers = {
+        "Content-Type": "application/json",
+        "X-WebView-Origin": origin && origin !== "null" ? origin : "capacitor://localhost"
+      };
+      if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+      return headers;
+    }
+
+    async function pollJob(endpoint, jobId, headers) {
+      const base = endpoint.split("?")[0];
+      for (let attempt = 0; attempt < 45; attempt++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const sep = base.includes("?") ? "&" : "?";
+        const res = await fetch(`${base}${sep}jobId=${encodeURIComponent(jobId)}`, {
+          method: "GET",
+          headers,
+          mode: "cors",
+          credentials: "omit"
+        });
+        if (!res.ok) throw new Error(`Poll HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.videoUrl) return data.videoUrl;
+        if (data.status === "failed") throw new Error(data.error || "Job failed");
+      }
+      throw new Error("Job timeout");
+    }
+
+    async function generateFromServerApi() {
+      const { endpoint, apiKey } = getApiConfig();
+      if (!endpoint || endpoint.startsWith("/api/")) return null;
+
+      const headers = buildHeaders(apiKey);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 30000);
+
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers,
+          mode: "cors",
+          credentials: "omit",
+          signal: controller.signal,
+          body: JSON.stringify({
+            model: state.deepfakeModel,
+            photo1: state.deepfakePhoto1,
+            photo2: state.deepfakePhoto2,
+            prompt: state.deepfakePrompt
+          })
+        });
+        if (!res.ok) throw new Error(`API HTTP ${res.status}`);
+
+        const contentType = (res.headers.get("content-type") || "").toLowerCase();
+        if (contentType.includes("video/")) {
+          const blob = await res.blob();
+          return URL.createObjectURL(blob);
+        }
+
+        const data = await res.json();
+        if (data.videoUrl) return data.videoUrl;
+        if (data.jobId) return await pollJob(endpoint, data.jobId, headers);
+        return null;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    async function generateLocalWebm() {
       const canvas = document.getElementById("renderCanvas");
       const ctx = canvas.getContext("2d");
-      if (typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") return;
+      if (typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") return null;
 
       const img1 = await loadImg(state.deepfakePhoto1);
       const img2 = await loadImg(state.deepfakePhoto2);
@@ -181,13 +274,34 @@
       recorder.stop();
       await stopped;
 
-      if (state.deepfakeResultVideo && state.deepfakeResultVideo.startsWith("blob:")) {
-        URL.revokeObjectURL(state.deepfakeResultVideo);
-      }
       const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
-      state.deepfakeResultVideo = URL.createObjectURL(blob);
-      setVideo(state.deepfakeResultVideo);
-      save();
+      return URL.createObjectURL(blob);
+    }
+
+    async function generateVideo() {
+      const btn = document.getElementById("generateBtn");
+      btn.disabled = true;
+      try {
+        let outputUrl = null;
+        try {
+          outputUrl = await generateFromServerApi();
+        } catch (_) {
+          outputUrl = null;
+        }
+        if (!outputUrl) {
+          outputUrl = await generateLocalWebm();
+        }
+        if (!outputUrl) return;
+
+        if (state.deepfakeResultVideo && state.deepfakeResultVideo.startsWith("blob:")) {
+          URL.revokeObjectURL(state.deepfakeResultVideo);
+        }
+        state.deepfakeResultVideo = outputUrl;
+        setVideo(state.deepfakeResultVideo);
+        save();
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     document.getElementById("deepfakeModel").addEventListener("input", (e) => {
