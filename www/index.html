@@ -8,7 +8,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body {
       min-height: 100vh;
-      background: radial-gradient(circle at 50% 48%, rgba(34, 197, 94, 0.14), rgba(139, 92, 246, 0.12) 38%, #090512 72%);
+      background: #0b0618;
       color: #f8fafc;
       padding: 16px;
       padding-bottom: 36px;
@@ -71,16 +71,17 @@
     .card { background: #1c0f36; border: 1px solid #3c2073; border-radius: 18px; padding: 14px; margin-bottom: 12px; }
     .row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
     .row:last-child { border-bottom: none; }
-    .field { margin-top: 10px; }
-    label { display: block; font-size: 12px; color: #c4b5fd; margin-bottom: 5px; font-weight: 600; }
+    .field { margin-top: 12px; }
+    label { display: block; font-size: 13px; color: #e2e8f0; margin-bottom: 6px; font-weight: 600; }
     input, select, textarea, button.action {
-      width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid #4c2988;
-      background: #110924; color: #f8fafc; font-size: 14px;
+      width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid #2e1d52;
+      background: #120b24; color: #f8fafc; font-size: 14px;
     }
+    input::placeholder { color: #64748b; }
     input[type="checkbox"] { width: 20px; height: 20px; accent-color: #2563eb; }
     button.action { background: linear-gradient(90deg, #e11d48, #10b981); border: none; font-weight: 800; cursor: pointer; margin-top: 10px; }
     .btn-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     canvas { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #020617; display: block; margin-top: 10px; }
     .log {
       margin-top: 10px; background: #05070f; border: 1px solid #23304c; border-radius: 12px;
@@ -89,20 +90,20 @@
     .preview { margin-top: 8px; padding: 10px; border: 1px dashed #58319c; border-radius: 12px; text-align: center; font-size: 12px; color: #cbd5e1; }
     .preview img, .preview video { max-width: 100%; border-radius: 8px; }
 
+    /* Screenshot #1 matching CREATE DOC */
     .id-photo-box {
-      border: 2px dashed rgba(245, 158, 11, 0.72);
+      border: 2px dashed rgba(245, 158, 11, 0.75);
       border-radius: 18px;
-      background: rgba(24, 13, 46, 0.9);
-      padding: 28px 16px;
+      background: #170d2e;
+      padding: 36px 16px;
       text-align: center;
       cursor: pointer;
       margin-bottom: 14px;
-      position: relative;
-      overflow: hidden;
+      display: block;
     }
     .id-photo-box input[type="file"] { display: none; }
     .id-photo-box img {
-      max-height: 180px;
+      max-height: 190px;
       border-radius: 12px;
       display: block;
       margin: 0 auto 8px;
@@ -111,7 +112,7 @@
       font-size: 15px;
       font-weight: 700;
       color: #f8fafc;
-      margin-top: 8px;
+      margin-top: 10px;
     }
     .id-cam-icon {
       color: #f59e0b;
@@ -120,38 +121,44 @@
       justify-content: center;
     }
     .id-form-card {
-      background: #1b0f35;
-      border: 1px solid #3c2073;
+      background: #190e33;
+      border: 1px solid #2d1b54;
       border-radius: 18px;
       padding: 16px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
     .id-section-title {
       font-size: 16px;
       font-weight: 800;
       color: #f8fafc;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .id-req { color: #f43f5e; }
     .id-create-btn {
       width: 100%;
-      padding: 14px;
+      padding: 15px;
       border-radius: 999px;
       border: none;
-      background: linear-gradient(90deg, #b45309, #f59e0b);
-      color: #0b0617;
+      background: #4e3b28;
+      color: #94a3b8;
       font-size: 15px;
-      font-weight: 800;
+      font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
       cursor: pointer;
     }
-    .id-create-btn:disabled {
-      background: #4b3b2f;
-      color: #cbd5e1;
-      cursor: not-allowed;
+    .id-create-btn.ready {
+      background: linear-gradient(90deg, #b45309, #f59e0b);
+      color: #0b0617;
+    }
+    .id-meta-note {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #94a3b8;
+      text-align: center;
+      display: none;
     }
   </style>
 </head>
@@ -271,11 +278,11 @@
     </div>
   </section>
 
-  <!-- 4. CREATE DOC -->
+  <!-- 4. CREATE DOC (Matched to Screenshot #1) -->
   <section class="module-view" id="view-id">
     <div class="topbar-nav">
       <button class="back-btn" data-back type="button">Back to Hub</button>
-      <strong>CREATE DOC</strong>
+      <button class="back-btn" id="clearDocBtn" type="button">Clear</button>
     </div>
 
     <label class="id-photo-box" for="idTopPhotoInput">
@@ -341,23 +348,21 @@
       <div class="field">
         <label>Gender</label>
         <select id="idGender">
+          <option value="">Select Gender</option>
           <option value="Male">Male</option>
           <option value="Female">Female</option>
           <option value="Other">Other</option>
         </select>
       </div>
 
-      <div class="grid-2">
-        <div class="field">
-          <label>doc_result (Front)</label>
-          <input type="file" id="docFrontInput" accept="image/*" />
-          <div class="preview" id="doc_result">None</div>
-        </div>
-        <div class="field">
-          <label>doc_result_back (Back)</label>
-          <input type="file" id="docBackInput" accept="image/*" />
-          <div class="preview" id="doc_result_back">None</div>
-        </div>
+      <div class="field">
+        <label>Document Number</label>
+        <input type="text" id="idDocNumber" placeholder="Enter document number" />
+      </div>
+
+      <div class="field">
+        <label>Nationality</label>
+        <input type="text" id="idNationality" placeholder="Enter nationality" />
       </div>
     </div>
 
@@ -367,7 +372,7 @@
       </svg>
       Create Document
     </button>
-    <div class="log" id="docLog">Ready</div>
+    <div class="id-meta-note" id="docLog"></div>
   </section>
 
   <script>
@@ -379,7 +384,7 @@
         vcamAppHijackEnabled: false, vcamSelectedApp: "", resolution: "1080p FHD", fps: 30
       },
       deepfake: { deepfakeModel: "Avatar Alpha (CEO)", deepfakePhoto1: null, deepfakePhoto2: null, deepfakePrompt: "", deepfakeResultVideo: null, outputMode: "video" },
-      id: { topPhoto: null, country: "", documentType: "", firstName: "", lastName: "", dob: "", gender: "Male", doc_result: null, doc_result_back: null },
+      id: { topPhoto: null, country: "", documentType: "", firstName: "", lastName: "", dob: "", gender: "", docNumber: "", nationality: "", doc_result: null, doc_result_back: null },
       obs: { obsIp: "127.0.0.1", obsPort: 4455, obsSecret: "", obsScene: "Virtual Stage" }
     };
 
@@ -434,7 +439,7 @@
       const box = document.getElementById("idTopPhotoPreview");
       if (!box) return;
       if (src) {
-        box.innerHTML = `<img src="${src}" alt="Add Photo" /><div class="id-photo-label">Change Photo</div>`;
+        box.innerHTML = `<img src="${src}" alt="Photo" /><div class="id-photo-label">Change Photo</div>`;
       } else {
         box.innerHTML = `
           <span class="id-cam-icon">
@@ -444,6 +449,17 @@
           </span>
           <div class="id-photo-label">Add Photo</div>`;
       }
+    }
+
+    function updateDocButtonState() {
+      const btn = document.getElementById("saveDocBtn");
+      const ok =
+        document.getElementById("idCountry").value &&
+        document.getElementById("documentType").value &&
+        document.getElementById("idFirstName").value.trim() &&
+        document.getElementById("idLastName").value.trim() &&
+        document.getElementById("idDob").value;
+      btn.classList.toggle("ready", Boolean(ok));
     }
 
     function hydrate() {
@@ -475,12 +491,27 @@
       document.getElementById("idFirstName").value = id.firstName || "";
       document.getElementById("idLastName").value = id.lastName || "";
       document.getElementById("idDob").value = id.dob || "";
-      document.getElementById("idGender").value = id.gender || "Male";
+      document.getElementById("idGender").value = id.gender || "";
+      document.getElementById("idDocNumber").value = id.docNumber || "";
+      document.getElementById("idNationality").value = id.nationality || "";
       renderTopPhotoPreview(id.topPhoto);
-      renderPreview("doc_result", id.doc_result);
-      renderPreview("doc_result_back", id.doc_result_back);
+      updateDocButtonState();
       drawVcam();
     }
+
+    ["idCountry", "documentType", "idFirstName", "idLastName", "idDob"].forEach(elId => {
+      document.getElementById(elId).addEventListener("input", updateDocButtonState);
+      document.getElementById(elId).addEventListener("change", updateDocButtonState);
+    });
+
+    document.getElementById("clearDocBtn").addEventListener("click", () => {
+      store.models.id = { ...defaults.id };
+      store.save();
+      const note = document.getElementById("docLog");
+      note.style.display = "none";
+      note.textContent = "";
+      hydrate();
+    });
 
     function drawVcam() {
       const c = document.getElementById("vcamCanvas");
@@ -560,8 +591,6 @@
       store.save();
       renderTopPhotoPreview(src);
     });
-    readImg("docFrontInput", src => { store.models.id.doc_result = src; store.save(); hydrate(); });
-    readImg("docBackInput", src => { store.models.id.doc_result_back = src; store.save(); hydrate(); });
 
     document.getElementById("dfRunBtn").addEventListener("click", () => {
       const df = store.models.deepfake;
@@ -603,9 +632,12 @@
       idm.lastName = document.getElementById("idLastName").value.trim();
       idm.dob = document.getElementById("idDob").value;
       idm.gender = document.getElementById("idGender").value;
+      idm.docNumber = document.getElementById("idDocNumber").value.trim();
+      idm.nationality = document.getElementById("idNationality").value.trim();
       store.save();
-      document.getElementById("docLog").textContent =
-        `Saved: ${idm.country || "No country"} | ${idm.documentType || "No type"} | ${idm.firstName} ${idm.lastName}`;
+      const note = document.getElementById("docLog");
+      note.style.display = "block";
+      note.textContent = `Saved: ${idm.country || "-"} | ${idm.documentType || "-"} | ${idm.firstName} ${idm.lastName}`;
     });
 
     (async () => {
