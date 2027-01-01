@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KYC Flow</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 14px; }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+    .tab { padding: 8px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .tab.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .card { display: none; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; }
+    .card.active { display: block; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #334155; }
+    .field { margin-top: 10px; }
+    label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+    input, select, textarea, button { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; box-sizing: border-box; }
+    input[type="checkbox"] { width: 18px; height: 18px; }
+    button { background: #2563eb; border: none; font-weight: 600; margin-top: 10px; cursor: pointer; }
+    .preview { margin-top: 8px; padding: 8px; border: 1px dashed #475569; border-radius: 6px; font-size: 12px; color: #94a3b8; text-align: center; }
+    .preview img, .preview video { max-width: 100%; border-radius: 4px; }
+    .status { margin-top: 12px; padding: 8px; border-radius: 6px; background: #0f172a; border: 1px solid #334155; font-size: 12px; color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="tabs">
+    <button class="tab active" data-t="vcam">VCam</button>
+    <button class="tab" data-t="deepfake">Deepfake</button>
+    <button class="tab" data-t="id">ID</button>
+    <button class="tab" data-t="obs">OBS</button>
+  </div>
+
+  <!-- 1. VCam -->
+  <div id="vcam" class="card active">
+    <div class="row"><span>vcamRemoveDetection</span><input type="checkbox" id="vcamRemoveDetection" /></div>
+    <div class="row"><span>vcamLivenessDetection</span><input type="checkbox" id="vcamLivenessDetection" /></div>
+    <div class="row"><span>vcamFaceMatching</span><input type="checkbox" id="vcamFaceMatching" /></div>
+    <div class="row"><span>vcamRemoveBiometric</span><input type="checkbox" id="vcamRemoveBiometric" /></div>
+    <div class="field">
+      <label>vcamRandomDeviceId</label>
+      <input type="text" id="vcamRandomDeviceId" readonly />
+      <button id="genIdBtn" type="button">Generate SIM_DEV_...</button>
+    </div>
+    <div class="row"><span>vcamAppHijackEnabled</span><input type="checkbox" id="vcamAppHijackEnabled" /></div>
+    <div class="field"><label>vcamSelectedApp</label><input type="text" id="vcamSelectedApp" /></div>
+    <div class="field">
+      <label>Resolution</label>
+      <select id="resolution"><option value="1080p FHD">1080p FHD</option><option value="720p HD">720p HD</option></select>
+    </div>
+    <div class="field">
+      <label>FPS</label>
+      <select id="fps"><option value="30">30</option><option value="60">60</option></select>
+    </div>
+  </div>
+
+  <!-- 2. Deepfake -->
+  <div id="deepfake" class="card">
+    <div class="field"><label>deepfakeModel</label><input type="text" id="deepfakeModel" /></div>
+    <div class="field"><label>deepfakePhoto1</label><input type="file" id="photo1Input" accept="image/*" /><div class="preview" id="deepfakePhoto1">None</div></div>
+    <div class="field"><label>deepfakePhoto2</label><input type="file" id="photo2Input" accept="image/*" /><div class="preview" id="deepfakePhoto2">None</div></div>
+    <div class="field"><label>deepfakePrompt</label><textarea id="deepfakePrompt" rows="3"></textarea></div>
+    <div class="field"><label>deepfakeResultVideo</label><div class="preview" id="deepfakeResultVideo">Pending engine</div></div>
+  </div>
+
+  <!-- 3. ID -->
+  <div id="id" class="card">
+    <div class="field"><label>documentType</label><input type="text" id="documentType" /></div>
+    <div class="field"><label>doc_result</label><input type="file" id="docFrontInput" accept="image/*" /><div class="preview" id="doc_result">None</div></div>
+    <div class="field"><label>doc_result_back</label><input type="file" id="docBackInput" accept="image/*" /><div class="preview" id="doc_result_back">None</div></div>
+  </div>
+
+  <!-- 4. OBS Studio (WebSocket) -->
+  <div id="obs" class="card">
+    <div class="field"><label>obsIp</label><input type="text" id="obsIp" /></div>
+    <div class="field"><label>obsPort</label><input type="number" id="obsPort" /></div>
+    <div class="field"><label>obsSecret</label><input type="password" id="obsSecret" /></div>
+    <div class="field"><label>obsScene</label><input type="text" id="obsScene" /></div>
+  </div>
+
+  <div class="status" id="engineStatus">Models loaded. Ready to attach custom engines.</div>
+
+  <script>
+    class KycFlowModels {
+      constructor() {
+        this.models = {
+          vcam: {
+            vcamRemoveDetection: false,
+            vcamLivenessDetection: false,
+            vcamFaceMatching: false,
+            vcamRemoveBiometric: false,
+            vcamRandomDeviceId: "SIM_DEV_000000",
+            vcamAppHijackEnabled: false,
+            vcamSelectedApp: "",
+            resolution: "1080p FHD",
+            fps: 30
+          },
+          deepfake: {
+            deepfakeModel: "Avatar Alpha (CEO)",
+            deepfakePhoto1: null,
+            deepfakePhoto2: null,
+            deepfakePrompt: "",
+            deepfakeResultVideo: null
+          },
+          id: {
+            documentType: "Passport",
+            doc_result: null,
+            doc_result_back: null
+          },
+          obs: {
+            obsIp: "127.0.0.1",
+            obsPort: 4455,
+            obsSecret: "",
+            obsScene: "Virtual Stage"
+          }
+        };
+
+        // পরে আমরা যে আসল ইঞ্জিনগুলো বানাব, সেগুলো এখানে প্লাগ হবে
+        this.engines = {
+          vcam: null,
+          deepfake: null,
+          id: null,
+          obs: null
+        };
+
+        this.load();
+      }
+
+      attachEngine(section, engine) {
+        if (section in this.engines) {
+          this.engines[section] = engine;
+          document.getElementById("engineStatus").textContent = `Engine attached: ${section}`;
+        }
+      }
+
+      nextSimDeviceId() {
+        const n = Math.floor(100000 + Math.random() * 900000);
+        this.models.vcam.vcamRandomDeviceId = `SIM_DEV_${n}`;
+        this.save();
+        return this.models.vcam.vcamRandomDeviceId;
+      }
+
+      save() {
+        localStorage.setItem("kyc_flow_models_single_v1", JSON.stringify(this.models));
+      }
+
+      load() {
+        try {
+          const raw = localStorage.getItem("kyc_flow_models_single_v1");
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          this.models.vcam = { ...this.models.vcam, ...(data.vcam || {}) };
+          this.models.deepfake = { ...this.models.deepfake, ...(data.deepfake || {}) };
+          this.models.id = { ...this.models.id, ...(data.id || {}) };
+          this.models.obs = { ...this.models.obs, ...(data.obs || {}) };
+        } catch (_) {}
+      }
+    }
+
+    const store = new KycFlowModels();
+    window.KYC_FLOW_STORE = store;
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".card").forEach(c => c.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.t).classList.add("active");
+      });
+    });
+
+    function renderImg(id, src) {
+      const el = document.getElementById(id);
+      el.innerHTML = src ? `<img src="${src}" alt="${id}" />` : "None";
+    }
+
+    function hydrate() {
+      const { vcam, deepfake, id, obs } = store.models;
+      ["vcamRemoveDetection", "vcamLivenessDetection", "vcamFaceMatching", "vcamRemoveBiometric", "vcamAppHijackEnabled"]
+        .forEach(k => document.getElementById(k).checked = Boolean(vcam[k]));
+      document.getElementById("vcamRandomDeviceId").value = vcam.vcamRandomDeviceId;
+      document.getElementById("vcamSelectedApp").value = vcam.vcamSelectedApp;
+      document.getElementById("resolution").value = vcam.resolution;
+      document.getElementById("fps").value = String(vcam.fps);
+
+      document.getElementById("deepfakeModel").value = deepfake.deepfakeModel;
+      document.getElementById("deepfakePrompt").value = deepfake.deepfakePrompt;
+      renderImg("deepfakePhoto1", deepfake.deepfakePhoto1);
+      renderImg("deepfakePhoto2", deepfake.deepfakePhoto2);
+      document.getElementById("deepfakeResultVideo").innerHTML = deepfake.deepfakeResultVideo
+        ? `<video src="${deepfake.deepfakeResultVideo}" controls></video>`
+        : "Pending engine";
+
+      document.getElementById("documentType").value = id.documentType;
+      renderImg("doc_result", id.doc_result);
+      renderImg("doc_result_back", id.doc_result_back);
+
+      document.getElementById("obsIp").value = obs.obsIp;
+      document.getElementById("obsPort").value = obs.obsPort;
+      document.getElementById("obsSecret").value = obs.obsSecret;
+      document.getElementById("obsScene").value = obs.obsScene;
+    }
+
+    function bindInput(id, fn) {
+      const el = document.getElementById(id);
+      el.addEventListener("input", () => { fn(el); store.save(); });
+      el.addEventListener("change", () => { fn(el); store.save(); });
+    }
+
+    ["vcamRemoveDetection", "vcamLivenessDetection", "vcamFaceMatching", "vcamRemoveBiometric", "vcamAppHijackEnabled"]
+      .forEach(k => bindInput(k, el => store.models.vcam[k] = el.checked));
+    bindInput("vcamSelectedApp", el => store.models.vcam.vcamSelectedApp = el.value);
+    bindInput("resolution", el => store.models.vcam.resolution = el.value);
+    bindInput("fps", el => store.models.vcam.fps = Number(el.value));
+
+    document.getElementById("genIdBtn").addEventListener("click", () => {
+      store.nextSimDeviceId();
+      hydrate();
+    });
+
+    bindInput("deepfakeModel", el => store.models.deepfake.deepfakeModel = el.value);
+    bindInput("deepfakePrompt", el => store.models.deepfake.deepfakePrompt = el.value);
+    bindInput("documentType", el => store.models.id.documentType = el.value);
+
+    bindInput("obsIp", el => store.models.obs.obsIp = el.value);
+    bindInput("obsPort", el => store.models.obs.obsPort = Number(el.value));
+    bindInput("obsSecret", el => store.models.obs.obsSecret = el.value);
+    bindInput("obsScene", el => store.models.obs.obsScene = el.value);
+
+    function bindFile(inputId, section, key, previewId) {
+      document.getElementById(inputId).addEventListener("change", e => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = ev => {
+          store.models[section][key] = ev.target.result;
+          store.save();
+          renderImg(previewId, ev.target.result);
+        };
+        r.readAsDataURL(f);
+      });
+    }
+
+    bindFile("photo1Input", "deepfake", "deepfakePhoto1", "deepfakePhoto1");
+    bindFile("photo2Input", "deepfake", "deepfakePhoto2", "deepfakePhoto2");
+    bindFile("docFrontInput", "id", "doc_result", "doc_result");
+    bindFile("docBackInput", "id", "doc_result_back", "doc_result_back");
+
+    hydrate();
+  </script>
+</body>
+</html>
