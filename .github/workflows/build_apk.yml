@@ -191,7 +191,7 @@ jobs:
                   )
 
               if "public class MainActivity extends BridgeActivity {" in txt and "onCreate(" not in txt:
-                  reg_block = "\n    ".join(regs)
+                  reg_block = "\n      ".join(regs)
                   override = f"""public class MainActivity extends BridgeActivity {{
             @Override
             public void onCreate(Bundle savedInstanceState) {{
