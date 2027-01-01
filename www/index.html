@@ -12,34 +12,48 @@
       color: #f8fafc;
       padding: 16px;
       padding-bottom: 36px;
+      position: relative;
+      overflow-x: hidden;
     }
-    .hub-view {
-      min-height: calc(100vh - 52px);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+
+    /* Background face: soft blur around edges, clear face behind hub */
+    .bg-photo {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: url("./bg-face.jpg") center 22% / cover no-repeat;
+      filter: blur(4px) brightness(0.74) contrast(1.06);
+      transform: scale(1.05);
+      -webkit-mask-image: radial-gradient(circle at 50% 42%, #000 38%, rgba(0,0,0,0.48) 78%, transparent 100%);
+      mask-image: radial-gradient(circle at 50% 42%, #000 38%, rgba(0,0,0,0.48) 78%, transparent 100%);
     }
+
+    .hub-view, .module-view { position: relative; z-index: 2; }
+    .hub-view { min-height: calc(100vh - 52px); display: flex; flex-direction: column; justify-content: space-between; }
     .top-bar { display: flex; justify-content: flex-end; gap: 12px; padding: 4px 2px 12px; }
     .icon-btn {
       width: 38px; height: 38px; border-radius: 12px;
-      border: 1px solid rgba(168, 85, 247, 0.28); background: rgba(24, 13, 46, 0.85);
+      border: 1px solid rgba(168, 85, 247, 0.28); background: rgba(24, 13, 46, 0.55);
+      backdrop-filter: blur(6px);
       color: #f59e0b; display: grid; place-items: center; cursor: pointer; position: relative;
     }
     .icon-btn.bell { color: #e2e8f0; }
     .dot-badge { position: absolute; top: 7px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: #ef4444; }
+
     .hub-wrap { position: relative; width: 100%; max-width: 420px; margin: auto; padding: 20px 8px; }
     .hub-ring {
       padding: 22px 12px; border-radius: 999px;
       background:
-        radial-gradient(circle at 22% 28%, rgba(16, 185, 129, 0.24), transparent 55%),
-        radial-gradient(circle at 78% 72%, rgba(147, 51, 234, 0.28), transparent 58%),
-        rgba(14, 8, 28, 0.72);
+        radial-gradient(circle at 22% 28%, rgba(16, 185, 129, 0.14), transparent 55%),
+        radial-gradient(circle at 78% 72%, rgba(147, 51, 234, 0.16), transparent 58%);
       border: 1px solid rgba(148, 163, 184, 0.14);
-      box-shadow: 0 0 60px rgba(88, 28, 135, 0.28);
     }
     .grid-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .tile-card {
-      background: rgba(22, 13, 44, 0.92); border: 1px solid rgba(139, 92, 246, 0.28);
+      background: rgba(22, 13, 44, 0.36);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(139, 92, 246, 0.34);
       border-radius: 18px; padding: 24px 12px; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 12px; cursor: pointer;
     }
@@ -47,8 +61,275 @@
     .tile-card.deepfake { color: #c084fc; }
     .tile-card.obs { color: #fb923c; }
     .tile-card.doc { color: #38bdf8; }
-    .tile-label { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-align: center; }
+    .tile-label { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-align: center; text-shadow: 0 2px 10px rgba(0,0,0,0.85); }
+
     .footer-area { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 16px; }
     .dock-row { display: flex; gap: 18px; align-items: center; justify-content: center; }
     .dock-btn {
-      width: 52px; height: 52px; border
+      width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(139, 92, 246, 0.35);
+      background: rgba(34, 18, 68, 0.62); backdrop-filter: blur(6px);
+      display: grid; place-items: center; cursor: pointer; color: #38bdf8;
+    }
+    .dock-btn.mid { color: #10b981; }
+    .dock-btn.shop { color: #f43f5e; }
+    .powered { font-size: 12px; color: #e2e8f0; display: flex; align-items: center; gap: 7px; text-shadow: 0 1px 8px rgba(0,0,0,0.9); }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
+    .status-strip { font-size: 12px; color: #38bdf8; text-align: center; text-shadow: 0 1px 8px rgba(0,0,0,0.9); }
+
+    .module-view { display: none; max-width: 680px; margin: 0 auto; }
+    .module-view.active { display: block; }
+    .hub-view.hidden { display: none; }
+    .topbar-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .back-btn {
+      padding: 9px 14px; border-radius: 12px; border: 1px solid #4c2988;
+      background: rgba(28, 15, 54, 0.85); color: #f8fafc; font-weight: 700; cursor: pointer;
+    }
+    .card { background: rgba(28, 15, 54, 0.82); backdrop-filter: blur(8px); border: 1px solid #3c2073; border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
+    .row:last-child { border-bottom: none; }
+    .field { margin-top: 12px; }
+    label { display: block; font-size: 13px; color: #e2e8f0; margin-bottom: 6px; font-weight: 600; }
+    input, select, textarea, button.action {
+      width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid #2e1d52;
+      background: #120b24; color: #f8fafc; font-size: 14px;
+    }
+    input[type="checkbox"] { width: 20px; height: 20px; accent-color: #2563eb; }
+    button.action { background: linear-gradient(90deg, #e11d48, #10b981); border: none; font-weight: 800; cursor: pointer; margin-top: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    canvas { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #020617; display: block; margin-top: 10px; }
+    .log { margin-top: 10px; background: #05070f; border: 1px solid #23304c; border-radius: 12px; padding: 10px; font-family: ui-monospace, monospace; font-size: 12px; color: #4ade80; white-space: pre-line; }
+    .preview { margin-top: 8px; padding: 10px; border: 1px dashed #58319c; border-radius: 12px; text-align: center; font-size: 12px; color: #cbd5e1; }
+    .preview img, .preview video { max-width: 100%; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="bg-photo" aria-hidden="true"></div>
+
+  <div class="hub-view" id="hubView">
+    <div class="top-bar">
+      <button class="icon-btn" id="giftBtn" type="button" title="Bundle">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20 7h-2.18A3 3 0 0 0 15 3a3 3 0 0 0-3 2.17A3 3 0 0 0 9 3a3 3 0 0 0-2.82 4H4a2 2 0 0 0-2 2v3h20V9a2 2 0 0 0-2-2zM11 14H3v6a2 2 0 0 0 2 2h6v-8zm2 0v8h6a2 2 0 0 0 2-2v-6h-8z"/></svg>
+      </button>
+      <button class="icon-btn bell" id="bellBtn" type="button" title="Status">
+        <span class="dot-badge"></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.83V3a1.5 1.5 0 0 0-3 0v1.17A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>
+      </button>
+    </div>
+
+    <main class="hub-wrap">
+      <div class="hub-ring">
+        <div class="grid-4">
+          <button class="tile-card vcam" data-open="vcam" type="button">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3.5l4 4v-11l-4 4z"/></svg>
+            <span class="tile-label">VIRTUAL CAMERA</span>
+          </button>
+          <button class="tile-card deepfake" data-open="deepfake" type="button">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a9 9 0 0 0-9 9v3a5 5 0 0 0 5 5h8a5 5 0 0 0 5-5v-3a9 9 0 0 0-9-9zm-3 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm6 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm-3 5.5c-1.8 0-3.2-.8-3.8-2h7.6c-.6 1.2-2 2-3.8 2z"/></svg>
+            <span class="tile-label">DEEPFAKE AI</span>
+          </button>
+          <button class="tile-card obs" data-open="obs" type="button">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M21 3H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5v2h8v-2h5a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 14H3V5h18v12z"/></svg>
+            <span class="tile-label">OBS CONNECT</span>
+          </button>
+          <button class="tile-card doc" data-open="id" type="button">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+            <span class="tile-label">CREATE DOC</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer-area">
+      <div class="dock-row">
+        <button class="dock-btn" data-open="obs" type="button" title="OBS">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+        <button class="dock-btn mid" data-open="vcam" type="button" title="VCam">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16v12H4z"/></svg>
+        </button>
+        <button class="dock-btn shop" data-open="deepfake" type="button" title="Deepfake">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM7.2 14h9.9l3.1-7H6.2L5.3 4H2v2h2l3.6 7.6L6 17h14v-2H7.2z"/></svg>
+        </button>
+      </div>
+      <div class="powered"><span class="live-dot"></span><span>Powered by @kycflow</span></div>
+      <div class="status-strip" id="engineStatus">Ready</div>
+    </footer>
+  </div>
+
+  <section class="module-view" id="view-vcam">
+    <div class="topbar-nav"><button class="back-btn" data-back type="button">Back to Hub</button><strong>VIRTUAL CAMERA</strong></div>
+    <div class="card">
+      <div class="grid-2">
+        <div class="field"><label>Photo</label><input type="file" id="vcamPhotoInput" accept="image/*" /></div>
+        <div class="field"><label>Video</label><input type="file" id="vcamVideoInput" accept="video/*" /></div>
+      </div>
+      <video id="vcamSourceVideo" muted loop playsinline style="display:none;"></video>
+      <div class="row"><span>Remove Detection</span><input type="checkbox" id="vcamRemoveDetection" /></div>
+      <div class="row"><span>Liveness Detection</span><input type="checkbox" id="vcamLivenessDetection" /></div>
+      <div class="row"><span>Face Matching</span><input type="checkbox" id="vcamFaceMatching" /></div>
+      <div class="row"><span>Remove Biometric</span><input type="checkbox" id="vcamRemoveBiometric" /></div>
+      <div class="row"><span>App Hijack Enabled</span><input type="checkbox" id="vcamAppHijackEnabled" /></div>
+      <div class="field"><label>vcamSelectedApp</label><input type="text" id="vcamSelectedApp" placeholder="com.target.app" /></div>
+      <div class="grid-2">
+        <div class="field"><label>vcamRandomDeviceId</label><input type="text" id="vcamRandomDeviceId" readonly /></div>
+        <div class="field"><label>&nbsp;</label><button class="action" id="genIdBtn" type="button" style="margin-top:0;">New SIM_DEV</button></div>
+      </div>
+      <button class="action" id="startLoopBtn" type="button">Inject Camera Feed</button>
+      <canvas id="vcamCanvas" width="1280" height="720"></canvas>
+      <div class="log" id="vcamLog">STANDBY</div>
+    </div>
+  </section>
+
+  <section class="module-view" id="view-deepfake">
+    <div class="topbar-nav"><button class="back-btn" data-back type="button">Back to Hub</button><strong>DEEPFAKE AI</strong></div>
+    <div class="card">
+      <div class="field"><label>deepfakeModel</label><input type="text" id="deepfakeModel" value="Avatar Alpha (CEO)" /></div>
+      <div class="grid-2">
+        <div class="field"><label>Upload Face</label><input type="file" id="dfFaceInput" accept="image/*" /><div class="preview" id="dfFacePreview">None</div></div>
+        <div class="field"><label>Upload Target</label><input type="file" id="dfTargetInput" accept="image/*" /><div class="preview" id="dfTargetPreview">None</div></div>
+      </div>
+      <div class="field"><label>Prompt</label><textarea id="deepfakePrompt" maxlength="500" rows="3"></textarea></div>
+      <button class="action" id="dfRunBtn" type="button">Generate Preview</button>
+      <div class="preview" id="dfResult">Pending engine</div>
+    </div>
+  </section>
+
+  <section class="module-view" id="view-obs">
+    <div class="topbar-nav"><button class="back-btn" data-back type="button">Back to Hub</button><strong>OBS CONNECT</strong></div>
+    <div class="card">
+      <div class="grid-2">
+        <div class="field"><label>obsIp</label><input type="text" id="obsIp" value="127.0.0.1" /></div>
+        <div class="field"><label>obsPort</label><input type="number" id="obsPort" value="4455" /></div>
+      </div>
+      <div class="field"><label>obsSecret</label><input type="password" id="obsSecret" /></div>
+      <div class="field"><label>obsScene</label><input type="text" id="obsScene" value="Virtual Stage" /></div>
+      <button class="action" id="obsConnectBtn" type="button">Connect &amp; Switch Scene</button>
+      <div class="log" id="obsLog">DISCONNECTED</div>
+    </div>
+  </section>
+
+  <section class="module-view" id="view-id">
+    <div class="topbar-nav"><button class="back-btn" data-back type="button">Back to Hub</button><strong>CREATE DOC</strong></div>
+    <div class="card">
+      <div class="field"><label>Country</label><input type="text" id="idCountry" placeholder="Bangladesh / United States" /></div>
+      <div class="field"><label>Document Type</label><input type="text" id="documentType" placeholder="Passport" /></div>
+      <div class="grid-2">
+        <div class="field"><label>First Name</label><input type="text" id="idFirstName" /></div>
+        <div class="field"><label>Last Name</label><input type="text" id="idLastName" /></div>
+      </div>
+      <button class="action" id="saveDocBtn" type="button">Create Document</button>
+      <div class="log" id="docLog">READY</div>
+    </div>
+  </section>
+
+  <script>
+    window.addEventListener("error", (e) => {
+      const el = document.getElementById("engineStatus");
+      if (el) el.textContent = "JS Error: " + (e.message || "unknown");
+    });
+
+    const DEEPFAKE_ENDPOINT = "https://fri-stamps-roses-hence.trycloudflare.com";
+    const hubView = document.getElementById("hubView");
+    const statusEl = document.getElementById("engineStatus");
+    let dfFace = null, dfTarget = null, vcamImg = null, rafId = null, frame = 0;
+
+    function openView(name) {
+      hubView.classList.add("hidden");
+      document.querySelectorAll(".module-view").forEach(v => v.classList.remove("active"));
+      const view = document.getElementById("view-" + name);
+      if (view) view.classList.add("active");
+    }
+    function backToHub() {
+      document.querySelectorAll(".module-view").forEach(v => v.classList.remove("active"));
+      hubView.classList.remove("hidden");
+    }
+    document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openView(b.dataset.open)));
+    document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", backToHub));
+
+    document.getElementById("vcamRandomDeviceId").value = "SIM_DEV_" + Math.floor(100000 + Math.random() * 900000);
+    document.getElementById("genIdBtn").addEventListener("click", () => {
+      document.getElementById("vcamRandomDeviceId").value = "SIM_DEV_" + Math.floor(100000 + Math.random() * 900000);
+    });
+
+    function readDataUrl(inputId, cb) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      el.addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = (ev) => cb(ev.target.result);
+        r.readAsDataURL(f);
+      });
+    }
+    readDataUrl("vcamPhotoInput", (src) => { const img = new Image(); img.onload = () => { vcamImg = img; drawVcam(); }; img.src = src; });
+    readDataUrl("dfFaceInput", (src) => { dfFace = src; document.getElementById("dfFacePreview").innerHTML = `<img src="${src}" />`; });
+    readDataUrl("dfTargetInput", (src) => { dfTarget = src; document.getElementById("dfTargetPreview").innerHTML = `<img src="${src}" />`; });
+
+    function drawVcam() {
+      const c = document.getElementById("vcamCanvas");
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#020617";
+      ctx.fillRect(0, 0, c.width, c.height);
+      if (vcamImg) ctx.drawImage(vcamImg, 0, 0, c.width, c.height);
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "28px monospace";
+      ctx.fillText("VCAM #" + frame, 30, 50);
+    }
+    document.getElementById("startLoopBtn").addEventListener("click", () => {
+      cancelAnimationFrame(rafId);
+      const tick = () => { frame++; drawVcam(); document.getElementById("vcamLog").textContent = "RUNNING #" + frame; rafId = requestAnimationFrame(tick); };
+      tick();
+    });
+
+    document.getElementById("dfRunBtn").addEventListener("click", async () => {
+      const resEl = document.getElementById("dfResult");
+      if (!dfFace || !dfTarget) { resEl.textContent = "Upload both Face and Target images."; return; }
+      resEl.textContent = "Sending to AI server...";
+      try {
+        const r = await fetch(`${DEEPFAKE_ENDPOINT}/api/deepfake`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "video",
+            model: document.getElementById("deepfakeModel").value || "Avatar Alpha (CEO)",
+            prompt: document.getElementById("deepfakePrompt").value || "",
+            sourceFace: dfFace,
+            targetFrame: dfTarget
+          })
+        });
+        const j = await r.json().catch(() => ({}));
+        resEl.textContent = r.ok ? JSON.stringify(j) : ("Error: " + (j.error || r.status));
+      } catch (err) {
+        resEl.textContent = "Network error: " + err.message;
+      }
+    });
+
+    document.getElementById("obsConnectBtn").addEventListener("click", () => {
+      const ip = document.getElementById("obsIp").value || "127.0.0.1";
+      const port = document.getElementById("obsPort").value || "4455";
+      const log = document.getElementById("obsLog");
+      log.textContent = `Connecting ws://${ip}:${port}...`;
+      try {
+        const ws = new WebSocket(`ws://${ip}:${port}`);
+        ws.onopen = () => { log.textContent = "CONNECTED"; };
+        ws.onerror = () => { log.textContent = "SOCKET_ERROR"; };
+      } catch (e) { log.textContent = e.message; }
+    });
+
+    document.getElementById("saveDocBtn").addEventListener("click", () => {
+      document.getElementById("docLog").textContent =
+        `Saved: ${document.getElementById("idCountry").value} | ${document.getElementById("documentType").value} | ${document.getElementById("idFirstName").value} ${document.getElementById("idLastName").value}`;
+    });
+
+    (async () => {
+      try {
+        const r = await fetch(`${DEEPFAKE_ENDPOINT}/health`, { cache: "no-store" });
+        statusEl.textContent = r.ok ? "AI tunnel online" : "AI tunnel error";
+      } catch (_) {
+        statusEl.textContent = "AI tunnel offline";
+      }
+    })();
+  </script>
+</body>
+</html>
