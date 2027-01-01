@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS Bridge Controller</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #120924; color: #f8fafc; padding: 14px; padding-bottom: 36px; }
+    .card { background: #221044; border: 1px solid #482582; border-radius: 18px; padding: 16px; margin-bottom: 16px; }
+    .card-title { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; margin-bottom: 14px; }
+    .badge-icon { width: 28px; height: 20px; border: 2px solid #f59e0b; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: #fbbf24; }
+    .row-2 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 10px; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 13px; color: #ddd6fe; margin-bottom: 6px; font-weight: 600; }
+    input { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid #4c2988; background: #160a2e; color: #f8fafc; font-size: 15px; outline: none; }
+    input:focus { border-color: #a78bfa; }
+    .connect-btn { width: 100%; padding: 14px; border-radius: 14px; border: none; background: linear-gradient(90deg, #ea580c, #f59e0b); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+    .connect-btn.connected { background: linear-gradient(90deg, #059669, #10b981); }
+    .lock-bar { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid #4c2988; background: #160a2e; color: #c4b5fd; font-size: 13px; font-weight: 600; text-align: center; margin-bottom: 12px; }
+    .lock-bar.unlocked { border-color: #10b981; color: #a7f3d0; }
+    .route-box { background: #160a2e; border: 1px solid #3c1f6e; border-radius: 14px; padding: 16px 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .route-node { background: transparent; border: none; color: #e2e8f0; text-align: center; cursor: pointer; padding: 4px; }
+    .node-tile { width: 58px; height: 58px; margin: 0 auto 8px; border-radius: 14px; border: 1px solid #4c2988; background: #231147; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
+    .route-node.active .node-tile { border-color: #34d399; box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.25); }
+    .node-name { font-size: 13px; font-weight: 700; line-height: 1.25; }
+    .node-sub { font-size: 11px; color: #a78bfa; margin-top: 4px; font-weight: 600; }
+    .node-sub.ok { color: #34d399; }
+    .run-btn { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid #4c2988; background: #331a5e; color: #c4b5fd; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .run-btn.ready { background: #2563eb; border-color: #60a5fa; color: #fff; }
+    .mini-log { margin-top: 10px; font-size: 12px; color: #a78bfa; text-align: center; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="card-title"><span class="badge-icon">OBS</span><span>WebSocket Server Config</span></div>
+    <div class="row-2">
+      <div class="field"><label for="obsIp">Server IP Address</label><input type="text" id="obsIp" value="127.0.0.1" /></div>
+      <div class="field"><label for="obsPort">Port</label><input type="text" id="obsPort" value="4455" /></div>
+    </div>
+    <div class="field"><label for="obsSecret">Authentication Secret</label><input type="password" id="obsSecret" placeholder="Authentication Secret" /></div>
+    <div class="field"><label for="obsScene">Scene Name</label><input type="text" id="obsScene" value="Virtual Stage" /></div>
+    <button type="button" class="connect-btn" id="establishBtn">ESTABLISH CONNECTION</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="badge-icon">BR</span><span>Bridge Routing Controller</span></div>
+    <div class="lock-bar" id="lockBar">Bridge Locked (Establish connection first)</div>
+    <div class="route-box">
+      <button type="button" class="route-node" id="obsFeedNode"><div class="node-tile">OBS</div><div class="node-name">OBS Feed</div><div class="node-sub" id="obsFeedStatus">OFFLINE</div></button>
+      <button type="button" class="route-node" id="vcamNode"><div class="node-tile">VCAM</div><div class="node-name">Virtual Cam</div><div class="node-sub" id="vcamStatus">STANDBY</div></button>
+      <button type="button" class="route-node" id="appNode"><div class="node-tile">APP</div><div class="node-name">App Selector</div><div class="node-sub" id="appStatus">LINK LOCKED</div></button>
+    </div>
+    <button type="button" class="run-btn" id="runFlowBtn" disabled>Connect OBS to run flow</button>
+    <div class="mini-log" id="miniLog"></div>
+  </div>
+
+  <script>
+    const KEY = "kyc_flow_obs_v5_v1";
+    const state = { obsIp: "127.0.0.1", obsPort: "4455", obsSecret: "", obsScene: "Virtual Stage" };
+    let ws = null, msgId = 1, identified = false, vcamActive = false, manualClose = false, reconnectTimer = null, failCount = 0;
+    const pending = new Map();
+
+    const setLog = (m) => { document.getElementById("miniLog").textContent = m; };
+    const getStore = () => {
+      try { return window.parent !== window ? window.parent?.KYC_FLOW_STORE : window.KYC_FLOW_STORE; }
+      catch (_) { return window.KYC_FLOW_STORE; }
+    };
+
+    function save() {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {}
+      const store = getStore();
+      if (store?.models?.obs) { Object.assign(store.models.obs, state); store.save?.(); }
+    }
+
+    function syncBridgeUI() {
+      const estBtn = document.getElementById("establishBtn");
+      const lockBar = document.getElementById("lockBar");
+      const feedSub = document.getElementById("obsFeedStatus");
+      const vcamSub = document.getElementById("vcamStatus");
+      const appSub = document.getElementById("appStatus");
+      const runBtn = document.getElementById("runFlowBtn");
+      const targetApp = (getStore()?.models?.vcam?.vcamSelectedApp || "").trim();
+
+      estBtn.textContent = identified ? "CONNECTED (DISCONNECT)" : "ESTABLISH CONNECTION";
+      estBtn.classList.toggle("connected", identified);
+      lockBar.textContent = identified ? `Bridge Unlocked — Scene: ${state.obsScene}` : "Bridge Locked (Establish connection first)";
+      lockBar.classList.toggle("unlocked", identified);
+
+      feedSub.textContent = identified ? "ONLINE" : "OFFLINE";
+      feedSub.classList.toggle("ok", identified);
+      document.getElementById("obsFeedNode").classList.toggle("active", identified);
+
+      vcamSub.textContent = identified ? (vcamActive ? "ACTIVE" : "READY") : "STANDBY";
+      vcamSub.classList.toggle("ok", identified && vcamActive);
+      document.getElementById("vcamNode").classList.toggle("active", identified && vcamActive);
+
+      appSub.textContent = identified ? (targetApp || "SELECT APP") : "LINK LOCKED";
+      appSub.classList.toggle("ok", identified && Boolean(targetApp));
+      document.getElementById("appNode").classList.toggle("active", identified && Boolean(targetApp));
+
+      runBtn.disabled = !identified;
+      runBtn.textContent = identified ? "Run OBS Flow" : "Connect OBS to run flow";
+      runBtn.classList.toggle("ready", identified);
+    }
+
+    function load() {
+      try { const raw = localStorage.getItem(KEY); if (raw) Object.assign(state, JSON.parse(raw)); } catch (_) {}
+      const obsModel = getStore()?.models?.obs;
+      if (obsModel) Object.assign(state, obsModel);
+      ["obsIp", "obsPort", "obsSecret", "obsScene"].forEach((id) => { document.getElementById(id).value = state[id] || ""; });
+      syncBridgeUI();
+    }
+
+    async function sha256Base64(input) {
+      const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+      return btoa(String.fromCharCode(...new Uint8Array(hash)));
+    }
+
+    function sendReq(requestType, requestData = {}) {
+      if (!ws || ws.readyState !== WebSocket.OPEN || !identified) return;
+      const id = String(msgId++);
+      pending.set(id, requestType);
+      ws.send(JSON.stringify({ op: 6, d: { requestType, requestId: id, requestData } }));
+    }
+
+    function connectObs() {
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      manualClose = false; identified = false; save();
+      if (ws) { try { ws.close(); } catch (_) {} ws = null; }
+
+      const ip = (state.obsIp || "127.0.0.1").trim();
+      const port = (state.obsPort || "4455").trim();
+      const url = `ws://${ip}:${port}`;
+      setLog(`Connecting to ${url}...`);
+
+      try { ws = new WebSocket(url); } catch (e) { setLog(`Error: ${e.message || e}`); syncBridgeUI(); return; }
+
+      ws.onmessage = async (ev) => {
+        let msg; try { msg = JSON.parse(ev.data); } catch (_) { return; }
+        if (msg.op === 0) {
+          const auth = msg.d?.authentication;
+          const idData = { rpcVersion: 1, eventSubscriptions: 0 };
+          if (auth && state.obsSecret) {
+            const secretHash = await sha256Base64(state.obsSecret + auth.salt);
+            idData.authentication = await sha256Base64(secretHash + auth.challenge);
+          }
+          ws.send(JSON.stringify({ op: 1, d: idData }));
+        } else if (msg.op === 2) {
+          identified = true; failCount = 0; syncBridgeUI();
+          sendReq("SetCurrentProgramScene", { sceneName: state.obsScene || "Virtual Stage" });
+        } else if (msg.op === 7) {
+          const type = pending.get(String(msg.d?.requestId || "")) || "Request";
+          pending.delete(String(msg.d?.requestId || ""));
+          const ok = Boolean(msg.d?.requestStatus?.result);
+          if (type === "ToggleVirtualCam" && ok) vcamActive = !vcamActive;
+          syncBridgeUI();
+          setLog(`${type}: ${ok ? "OK" : "FAILED"}`);
+        }
+      };
+
+      ws.onerror = () => setLog(`Socket error: ${url}`);
+      ws.onclose = (ev) => {
+        identified = false; vcamActive = false; pending.clear(); syncBridgeUI();
+        if (manualClose) return setLog("Disconnected.");
+        if (ev.code === 4009) return setLog("Auth failed (4009). Check obsSecret.");
+        failCount += 1;
+        const delay = Math.min(15000, 3000 * failCount);
+        setLog(`Closed (${ev.code}). Retry in ${Math.round(delay / 1000)}s...`);
+        reconnectTimer = setTimeout(connectObs, delay);
+      };
+    }
+
+    function disconnectObs() {
+      manualClose = true;
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      if (ws) ws.close();
+      identified = false; vcamActive = false; syncBridgeUI(); setLog("Disconnected.");
+    }
+
+    ["obsIp", "obsPort", "obsSecret", "obsScene"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", (e) => { state[id] = e.target.value; save(); });
+    });
+    document.getElementById("establishBtn").addEventListener("click", () => (identified ? disconnectObs() : connectObs()));
+    document.getElementById("obsFeedNode").addEventListener("click", () => identified && sendReq("SetCurrentProgramScene", { sceneName: state.obsScene || "Virtual Stage" }));
+    document.getElementById("vcamNode").addEventListener("click", () => identified && sendReq("ToggleVirtualCam"));
+    document.getElementById("appNode").addEventListener("click", () => {
+      try { window.parent?.document?.querySelector('.tab-btn[data-src="vcam.html"]')?.click(); } catch (_) {}
+    });
+    document.getElementById("runFlowBtn").addEventListener("click", () => {
+      if (!identified) return;
+      sendReq("SetCurrentProgramScene", { sceneName: state.obsScene || "Virtual Stage" });
+      if (!vcamActive) sendReq("ToggleVirtualCam");
+      setLog("OBS Flow triggered.");
+    });
+
+    load();
+  </script>
+</body>
+</html>
