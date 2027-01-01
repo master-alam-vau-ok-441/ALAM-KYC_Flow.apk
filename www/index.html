@@ -5,289 +5,489 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KYC Flow</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 14px; }
-    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
-    .tab { padding: 8px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; border-radius: 6px; cursor: pointer; font-weight: 600; }
-    .tab.active { background: #2563eb; color: #fff; border-color: #2563eb; }
-    .card { display: none; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; }
-    .card.active { display: block; }
-    .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #334155; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 48%, rgba(34, 197, 94, 0.14), rgba(139, 92, 246, 0.12) 38%, #090512 72%);
+      color: #f8fafc;
+      padding: 16px;
+      padding-bottom: 36px;
+    }
+    .hub-view {
+      min-height: calc(100vh - 52px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .top-bar { display: flex; justify-content: flex-end; gap: 12px; padding: 4px 2px 12px; }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 12px;
+      border: 1px solid rgba(168, 85, 247, 0.28); background: rgba(24, 13, 46, 0.85);
+      color: #f59e0b; display: grid; place-items: center; cursor: pointer; position: relative;
+    }
+    .icon-btn.bell { color: #e2e8f0; }
+    .dot-badge { position: absolute; top: 7px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: #ef4444; }
+    .hub-wrap { position: relative; width: 100%; max-width: 420px; margin: auto; padding: 20px 8px; }
+    .hub-ring {
+      padding: 22px 12px; border-radius: 999px;
+      background:
+        radial-gradient(circle at 22% 28%, rgba(16, 185, 129, 0.24), transparent 55%),
+        radial-gradient(circle at 78% 72%, rgba(147, 51, 234, 0.28), transparent 58%),
+        rgba(14, 8, 28, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 0 60px rgba(88, 28, 135, 0.28);
+    }
+    .grid-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .tile-card {
+      background: rgba(22, 13, 44, 0.92); border: 1px solid rgba(139, 92, 246, 0.28);
+      border-radius: 18px; padding: 24px 12px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px; cursor: pointer;
+    }
+    .tile-card.vcam { color: #10b981; }
+    .tile-card.deepfake { color: #c084fc; }
+    .tile-card.obs { color: #fb923c; }
+    .tile-card.doc { color: #38bdf8; }
+    .tile-label { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-align: center; }
+    .footer-area { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 16px; }
+    .dock-row { display: flex; gap: 18px; align-items: center; justify-content: center; }
+    .dock-btn {
+      width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(139, 92, 246, 0.35);
+      background: rgba(34, 18, 68, 0.9); display: grid; place-items: center; cursor: pointer; color: #38bdf8;
+    }
+    .dock-btn.mid { color: #10b981; }
+    .dock-btn.shop { color: #f43f5e; }
+    .powered { font-size: 12px; color: #cbd5e1; display: flex; align-items: center; gap: 7px; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
+    .status-strip { font-size: 12px; color: #38bdf8; text-align: center; }
+
+    .module-view { display: none; max-width: 680px; margin: 0 auto; }
+    .module-view.active { display: block; }
+    .hub-view.hidden { display: none; }
+    .topbar-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .back-btn {
+      padding: 9px 14px; border-radius: 12px; border: 1px solid #4c2988;
+      background: #1c0f36; color: #f8fafc; font-weight: 700; cursor: pointer;
+    }
+    .card { background: #1c0f36; border: 1px solid #3c2073; border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
+    .row:last-child { border-bottom: none; }
     .field { margin-top: 10px; }
-    label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
-    input, select, textarea, button { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; box-sizing: border-box; }
-    input[type="checkbox"] { width: 18px; height: 18px; }
-    button { background: #2563eb; border: none; font-weight: 600; margin-top: 10px; cursor: pointer; }
-    .preview { margin-top: 8px; padding: 8px; border: 1px dashed #475569; border-radius: 6px; font-size: 12px; color: #94a3b8; text-align: center; }
-    .preview img, .preview video { max-width: 100%; border-radius: 4px; }
-    .status { margin-top: 12px; padding: 8px; border-radius: 6px; background: #0f172a; border: 1px solid #334155; font-size: 12px; color: #38bdf8; }
+    label { display: block; font-size: 12px; color: #c4b5fd; margin-bottom: 5px; font-weight: 600; }
+    input, select, textarea, button.action {
+      width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid #4c2988;
+      background: #110924; color: #f8fafc; font-size: 14px;
+    }
+    input[type="checkbox"] { width: 20px; height: 20px; accent-color: #2563eb; }
+    button.action { background: linear-gradient(90deg, #e11d48, #10b981); border: none; font-weight: 800; cursor: pointer; margin-top: 10px; }
+    .btn-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    canvas { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #020617; display: block; margin-top: 10px; }
+    .log {
+      margin-top: 10px; background: #05070f; border: 1px solid #23304c; border-radius: 12px;
+      padding: 10px; font-family: ui-monospace, monospace; font-size: 12px; color: #4ade80; white-space: pre-line;
+    }
+    .preview { margin-top: 8px; padding: 10px; border: 1px dashed #58319c; border-radius: 12px; text-align: center; font-size: 12px; color: #cbd5e1; }
+    .preview img, .preview video { max-width: 100%; border-radius: 8px; }
   </style>
 </head>
 <body>
-  <div class="tabs">
-    <button class="tab active" data-t="vcam">VCam</button>
-    <button class="tab" data-t="deepfake">Deepfake</button>
-    <button class="tab" data-t="id">ID</button>
-    <button class="tab" data-t="obs">OBS</button>
-  </div>
-
-  <!-- 1. VCam -->
-  <div id="vcam" class="card active">
-    <div class="row"><span>vcamRemoveDetection</span><input type="checkbox" id="vcamRemoveDetection" /></div>
-    <div class="row"><span>vcamLivenessDetection</span><input type="checkbox" id="vcamLivenessDetection" /></div>
-    <div class="row"><span>vcamFaceMatching</span><input type="checkbox" id="vcamFaceMatching" /></div>
-    <div class="row"><span>vcamRemoveBiometric</span><input type="checkbox" id="vcamRemoveBiometric" /></div>
-    <div class="field">
-      <label>vcamRandomDeviceId</label>
-      <input type="text" id="vcamRandomDeviceId" readonly />
-      <button id="genIdBtn" type="button">Generate SIM_DEV_...</button>
+  <div class="hub-view" id="hubView">
+    <div class="top-bar">
+      <button class="icon-btn" id="giftBtn" type="button" title="Bundle">G</button>
+      <button class="icon-btn bell" id="bellBtn" type="button" title="Status"><span class="dot-badge"></span>N</button>
     </div>
-    <div class="row"><span>vcamAppHijackEnabled</span><input type="checkbox" id="vcamAppHijackEnabled" /></div>
-    <div class="field"><label>vcamSelectedApp</label><input type="text" id="vcamSelectedApp" /></div>
-    <div class="field">
-      <label>Resolution</label>
-      <select id="resolution"><option value="1080p FHD">1080p FHD</option><option value="720p HD">720p HD</option></select>
+
+    <main class="hub-wrap">
+      <div class="hub-ring">
+        <div class="grid-4">
+          <button class="tile-card vcam" data-open="vcam" type="button">
+            <span class="tile-label">VIRTUAL CAMERA</span>
+          </button>
+          <button class="tile-card deepfake" data-open="deepfake" type="button">
+            <span class="tile-label">DEEPFAKE AI</span>
+          </button>
+          <button class="tile-card obs" data-open="obs" type="button">
+            <span class="tile-label">OBS CONNECT</span>
+          </button>
+          <button class="tile-card doc" data-open="id" type="button">
+            <span class="tile-label">CREATE DOC</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer-area">
+      <div class="dock-row">
+        <button class="dock-btn" data-open="obs" type="button" title="OBS">OBS</button>
+        <button class="dock-btn mid" data-open="vcam" type="button" title="VCam">CAM</button>
+        <button class="dock-btn shop" data-open="deepfake" type="button" title="Deepfake">AI</button>
+      </div>
+      <div class="powered"><span class="live-dot"></span><span>Powered by @kycflow</span></div>
+      <div class="status-strip" id="engineStatus">Models loaded.</div>
+    </footer>
+  </div>
+
+  <!-- 1. VIRTUAL CAMERA -->
+  <section class="module-view" id="view-vcam">
+    <div class="topbar-nav">
+      <button class="back-btn" data-back type="button">Back to Hub</button>
+      <strong>VIRTUAL CAMERA</strong>
     </div>
-    <div class="field">
-      <label>FPS</label>
-      <select id="fps"><option value="30">30</option><option value="60">60</option></select>
+    <div class="card">
+      <div class="grid-2">
+        <div class="field"><label>Photo</label><input type="file" id="vcamPhotoInput" accept="image/*" /></div>
+        <div class="field"><label>Video</label><input type="file" id="vcamVideoInput" accept="video/*" /></div>
+      </div>
+      <video id="vcamSourceVideo" muted loop playsinline style="display:none;"></video>
+      <div class="row"><span>Remove Detection</span><input type="checkbox" id="vcamRemoveDetection" /></div>
+      <div class="row"><span>Liveness Detection</span><input type="checkbox" id="vcamLivenessDetection" /></div>
+      <div class="row"><span>Face Matching</span><input type="checkbox" id="vcamFaceMatching" /></div>
+      <div class="row"><span>Remove Biometric</span><input type="checkbox" id="vcamRemoveBiometric" /></div>
+      <div class="row"><span>App Hijack Enabled</span><input type="checkbox" id="vcamAppHijackEnabled" /></div>
+      <div class="field">
+        <label>Target App (Installed apps via Capacitor plugin if available)</label>
+        <select id="vcamAppSelect"><option value="">Select target app</option><option value="custom">Custom Package</option></select>
+      </div>
+      <div class="field"><label>vcamSelectedApp</label><input type="text" id="vcamSelectedApp" placeholder="com.target.app" /></div>
+      <div class="grid-2">
+        <div class="field"><label>vcamRandomDeviceId</label><input type="text" id="vcamRandomDeviceId" readonly /></div>
+        <div class="field"><label>&nbsp;</label><button class="action" id="genIdBtn" type="button" style="margin-top:0;">New SIM_DEV</button></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Resolution</label><select id="resolution"><option value="1080p FHD">1080p FHD</option><option value="720p HD">720p HD</option></select></div>
+        <div class="field"><label>FPS</label><select id="fps"><option value="30">30</option><option value="60">60</option></select></div>
+      </div>
+      <div class="btn-2">
+        <button class="action" id="startLoopBtn" type="button">Inject Camera Feed</button>
+        <button class="back-btn" id="stopLoopBtn" type="button" style="margin-top:10px;">Stop Loop</button>
+      </div>
+      <canvas id="vcamCanvas" width="1280" height="720"></canvas>
+      <div class="log" id="vcamLog">STANDBY</div>
     </div>
-  </div>
+  </section>
 
-  <!-- 2. Deepfake -->
-  <div id="deepfake" class="card">
-    <div class="field"><label>deepfakeModel</label><input type="text" id="deepfakeModel" /></div>
-    <div class="field"><label>deepfakePhoto1</label><input type="file" id="photo1Input" accept="image/*" /><div class="preview" id="deepfakePhoto1">None</div></div>
-    <div class="field"><label>deepfakePhoto2</label><input type="file" id="photo2Input" accept="image/*" /><div class="preview" id="deepfakePhoto2">None</div></div>
-    <div class="field"><label>deepfakePrompt</label><textarea id="deepfakePrompt" rows="3"></textarea></div>
-    <div class="field"><label>deepfakeResultVideo</label><div class="preview" id="deepfakeResultVideo">Pending engine</div></div>
-  </div>
+  <!-- 2. DEEPFAKE AI -->
+  <section class="module-view" id="view-deepfake">
+    <div class="topbar-nav">
+      <button class="back-btn" data-back type="button">Back to Hub</button>
+      <strong>DEEPFAKE AI</strong>
+    </div>
+    <div class="card">
+      <div class="field"><label>deepfakeModel</label><input type="text" id="deepfakeModel" /></div>
+      <div class="grid-2">
+        <div class="field"><label>Upload Face</label><input type="file" id="dfFaceInput" accept="image/*" /><div class="preview" id="dfFacePreview">None</div></div>
+        <div class="field"><label>Upload Target</label><input type="file" id="dfTargetInput" accept="image/*" /><div class="preview" id="dfTargetPreview">None</div></div>
+      </div>
+      <div class="field"><label>Prompt (0/500)</label><textarea id="deepfakePrompt" maxlength="500" rows="3"></textarea></div>
+      <div class="field">
+        <label>Output Mode</label>
+        <select id="dfOutputMode"><option value="video">Video Output</option><option value="image">Image Output</option></select>
+      </div>
+      <button class="action" id="dfRunBtn" type="button">Generate Preview</button>
+      <div class="preview" id="dfResult">Pending engine</div>
+    </div>
+  </section>
 
-  <!-- 3. ID -->
-  <div id="id" class="card">
-    <div class="field"><label>documentType</label><input type="text" id="documentType" /></div>
-    <div class="field"><label>doc_result</label><input type="file" id="docFrontInput" accept="image/*" /><div class="preview" id="doc_result">None</div></div>
-    <div class="field"><label>doc_result_back</label><input type="file" id="docBackInput" accept="image/*" /><div class="preview" id="doc_result_back">None</div></div>
-  </div>
+  <!-- 3. OBS CONNECT -->
+  <section class="module-view" id="view-obs">
+    <div class="topbar-nav">
+      <button class="back-btn" data-back type="button">Back to Hub</button>
+      <strong>OBS CONNECT</strong>
+    </div>
+    <div class="card">
+      <div class="grid-2">
+        <div class="field"><label>obsIp</label><input type="text" id="obsIp" /></div>
+        <div class="field"><label>obsPort</label><input type="number" id="obsPort" /></div>
+      </div>
+      <div class="field"><label>obsSecret</label><input type="password" id="obsSecret" /></div>
+      <div class="field"><label>obsScene</label><input type="text" id="obsScene" /></div>
+      <button class="action" id="obsConnectBtn" type="button">Connect &amp; Switch Scene</button>
+      <div class="log" id="obsLog">DISCONNECTED</div>
+    </div>
+  </section>
 
-  <!-- 4. OBS Studio (WebSocket) -->
-  <div id="obs" class="card">
-    <div class="field"><label>obsIp</label><input type="text" id="obsIp" /></div>
-    <div class="field"><label>obsPort</label><input type="number" id="obsPort" /></div>
-    <div class="field"><label>obsSecret</label><input type="password" id="obsSecret" /></div>
-    <div class="field"><label>obsScene</label><input type="text" id="obsScene" /></div>
-  </div>
-
-  <div class="status" id="engineStatus">Models loaded.</div>
+  <!-- 4. CREATE DOC -->
+  <section class="module-view" id="view-id">
+    <div class="topbar-nav">
+      <button class="back-btn" data-back type="button">Back to Hub</button>
+      <strong>CREATE DOC</strong>
+    </div>
+    <div class="card">
+      <div class="field">
+        <label>Document Type (United States)</label>
+        <select id="documentType">
+          <option value="Passport">Passport</option>
+          <option value="Passport Card">Passport Card</option>
+          <option value="Driver’s License (REAL ID)">Driver’s License (REAL ID)</option>
+          <option value="State ID Card">State ID Card</option>
+          <option value="Green Card (Form I-551)">Green Card (Form I-551)</option>
+          <option value="EAD Card (Form I-766)">EAD Card (Form I-766)</option>
+          <option value="Social Security Card (SSN)">Social Security Card (SSN)</option>
+          <option value="Health Insurance Card">Health Insurance Card</option>
+          <option value="Military / Federal ID">Military / Federal ID</option>
+          <option value="Global Entry / NEXUS">Global Entry / NEXUS</option>
+          <option value="Voter Registration Card">Voter Registration Card</option>
+        </select>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>doc_result (Front)</label><input type="file" id="docFrontInput" accept="image/*" /><div class="preview" id="doc_result">None</div></div>
+        <div class="field"><label>doc_result_back (Back)</label><input type="file" id="docBackInput" accept="image/*" /><div class="preview" id="doc_result_back">None</div></div>
+      </div>
+      <button class="action" id="saveDocBtn" type="button">Save Document</button>
+      <div class="log" id="docLog">Ready</div>
+    </div>
+  </section>
 
   <script>
-    class KycFlowModels {
-      constructor() {
-        this.models = {
-          vcam: {
-            vcamRemoveDetection: false,
-            vcamLivenessDetection: false,
-            vcamFaceMatching: false,
-            vcamRemoveBiometric: false,
-            vcamRandomDeviceId: "SIM_DEV_000000",
-            vcamAppHijackEnabled: false,
-            vcamSelectedApp: "",
-            resolution: "1080p FHD",
-            fps: 30
-          },
-          deepfake: {
-            deepfakeModel: "Avatar Alpha (CEO)",
-            deepfakePhoto1: null,
-            deepfakePhoto2: null,
-            deepfakePrompt: "",
-            deepfakeResultVideo: null,
-            outputMode: "video",
-            preset: ""
-          },
-          id: {
-            topPhoto: null,
-            country: "United States",
-            documentType: "Passport",
-            firstName: "",
-            lastName: "",
-            dob: "",
-            gender: "Female",
-            documentNumber: "",
-            nationality: "American",
-            doc_result: null,
-            doc_result_back: null
-          },
-          obs: {
-            obsIp: "127.0.0.1",
-            obsPort: 4455,
-            obsSecret: "",
-            obsScene: "Virtual Stage"
-          }
-        };
+    const STORAGE_KEY = "kyc_flow_models_single_v1";
+    const defaults = {
+      vcam: {
+        vcamRemoveDetection: false, vcamLivenessDetection: false, vcamFaceMatching: false,
+        vcamRemoveBiometric: false, vcamRandomDeviceId: "SIM_DEV_000000",
+        vcamAppHijackEnabled: false, vcamSelectedApp: "", resolution: "1080p FHD", fps: 30
+      },
+      deepfake: { deepfakeModel: "Avatar Alpha (CEO)", deepfakePhoto1: null, deepfakePhoto2: null, deepfakePrompt: "", deepfakeResultVideo: null, outputMode: "video" },
+      id: { documentType: "Passport", doc_result: null, doc_result_back: null },
+      obs: { obsIp: "127.0.0.1", obsPort: 4455, obsSecret: "", obsScene: "Virtual Stage" }
+    };
 
-        this.engines = {
-          vcam: null,
-          deepfake: null,
-          id: null,
-          obs: null
-        };
-
-        this.load();
-      }
-
-      attachEngine(section, engine) {
-        if (section in this.engines) {
-          this.engines[section] = engine;
-          document.getElementById("engineStatus").textContent = `Engine attached: ${section}`;
-        }
-      }
-
-      nextSimDeviceId() {
-        const n = Math.floor(100000 + Math.random() * 900000);
-        this.models.vcam.vcamRandomDeviceId = `SIM_DEV_${n}`;
-        this.save();
-        return this.models.vcam.vcamRandomDeviceId;
-      }
-
+    const store = {
+      models: JSON.parse(JSON.stringify(defaults)),
+      engines: { vcam: null, deepfake: null, id: null, obs: null },
       save() {
         try {
-          const safeModels = JSON.parse(JSON.stringify(this.models, (_, val) =>
-            typeof val === "string" && val.startsWith("blob:") ? null : val
-          ));
-          localStorage.setItem("kyc_flow_models_single_v1", JSON.stringify(safeModels));
+          const safe = JSON.parse(JSON.stringify(this.models, (_, v) => typeof v === "string" && v.startsWith("blob:") ? null : v));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(safe));
         } catch (_) {}
-      }
-
+      },
       load() {
         try {
-          const raw = localStorage.getItem("kyc_flow_models_single_v1");
+          const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return;
-          const data = JSON.parse(raw);
-          this.models.vcam = { ...this.models.vcam, ...(data.vcam || {}) };
-          this.models.deepfake = { ...this.models.deepfake, ...(data.deepfake || {}) };
-          this.models.id = { ...this.models.id, ...(data.id || {}) };
-          this.models.obs = { ...this.models.obs, ...(data.obs || {}) };
+          const p = JSON.parse(raw);
+          Object.keys(defaults).forEach(k => { this.models[k] = { ...defaults[k], ...(p[k] || {}) }; });
         } catch (_) {}
       }
-    }
-
-    const store = new KycFlowModels();
+    };
+    store.load();
     window.KYC_FLOW_STORE = store;
 
-    document.querySelectorAll(".tab").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".card").forEach(c => c.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(btn.dataset.t).classList.add("active");
-      });
-    });
+    const hubView = document.getElementById("hubView");
+    const statusEl = document.getElementById("engineStatus");
+    let vcamImg = null, vcamVidUrl = null, rafId = null, frame = 0, loopRunning = false, obsSocket = null;
 
-    function renderImg(id, src) {
+    function openView(name) {
+      hubView.classList.add("hidden");
+      document.querySelectorAll(".module-view").forEach(v => v.classList.remove("active"));
+      const target = document.getElementById("view-" + name);
+      if (target) target.classList.add("active");
+      hydrate();
+    }
+
+    function backToHub() {
+      document.querySelectorAll(".module-view").forEach(v => v.classList.remove("active"));
+      hubView.classList.remove("hidden");
+    }
+
+    document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openView(b.dataset.open)));
+    document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", backToHub));
+
+    function renderPreview(id, src) {
       const el = document.getElementById(id);
+      if (!el) return;
       el.innerHTML = src ? `<img src="${src}" alt="${id}" />` : "None";
     }
 
     function hydrate() {
       const { vcam, deepfake, id, obs } = store.models;
-      ["vcamRemoveDetection", "vcamLivenessDetection", "vcamFaceMatching", "vcamRemoveBiometric", "vcamAppHijackEnabled"]
+      ["vcamRemoveDetection","vcamLivenessDetection","vcamFaceMatching","vcamRemoveBiometric","vcamAppHijackEnabled"]
         .forEach(k => { document.getElementById(k).checked = Boolean(vcam[k]); });
-      document.getElementById("vcamRandomDeviceId").value = vcam.vcamRandomDeviceId || "SIM_DEV_000000";
       document.getElementById("vcamSelectedApp").value = vcam.vcamSelectedApp || "";
+      document.getElementById("vcamRandomDeviceId").value = vcam.vcamRandomDeviceId || "SIM_DEV_000000";
       document.getElementById("resolution").value = vcam.resolution || "1080p FHD";
       document.getElementById("fps").value = String(vcam.fps || 30);
 
       document.getElementById("deepfakeModel").value = deepfake.deepfakeModel || "Avatar Alpha (CEO)";
       document.getElementById("deepfakePrompt").value = deepfake.deepfakePrompt || "";
-      renderImg("deepfakePhoto1", deepfake.deepfakePhoto1);
-      renderImg("deepfakePhoto2", deepfake.deepfakePhoto2);
-      const resBox = document.getElementById("deepfakeResultVideo");
-      if (deepfake.deepfakeResultVideo) {
-        if (deepfake.deepfakeResultVideo.startsWith("data:image/")) {
-          resBox.innerHTML = `<img src="${deepfake.deepfakeResultVideo}" alt="result" />`;
-        } else {
-          resBox.innerHTML = `<video src="${deepfake.deepfakeResultVideo}" controls playsinline></video>`;
-        }
-      } else {
-        resBox.textContent = "Pending engine";
-      }
-
-      document.getElementById("documentType").value = id.documentType || "Passport";
-      renderImg("doc_result", id.doc_result);
-      renderImg("doc_result_back", id.doc_result_back);
+      document.getElementById("dfOutputMode").value = deepfake.outputMode || "video";
+      renderPreview("dfFacePreview", deepfake.deepfakePhoto1);
+      renderPreview("dfTargetPreview", deepfake.deepfakePhoto2);
+      const resEl = document.getElementById("dfResult");
+      resEl.innerHTML = deepfake.deepfakeResultVideo
+        ? (deepfake.outputMode === "image" ? `<img src="${deepfake.deepfakeResultVideo}" alt="out" />` : `<video src="${deepfake.deepfakeResultVideo}" controls playsinline></video>`)
+        : "Pending engine";
 
       document.getElementById("obsIp").value = obs.obsIp || "127.0.0.1";
       document.getElementById("obsPort").value = obs.obsPort || 4455;
       document.getElementById("obsSecret").value = obs.obsSecret || "";
       document.getElementById("obsScene").value = obs.obsScene || "Virtual Stage";
+
+      document.getElementById("documentType").value = id.documentType || "Passport";
+      renderPreview("doc_result", id.doc_result);
+      renderPreview("doc_result_back", id.doc_result_back);
+      drawVcam();
     }
 
-    function bindInput(id, fn) {
-      const el = document.getElementById(id);
-      el.addEventListener("input", () => { fn(el); store.save(); });
-      el.addEventListener("change", () => { fn(el); store.save(); });
+    function drawVcam() {
+      const c = document.getElementById("vcamCanvas");
+      const ctx = c.getContext("2d");
+      const vid = document.getElementById("vcamSourceVideo");
+      ctx.fillStyle = "#020617";
+      ctx.fillRect(0, 0, c.width, c.height);
+      if (vcamVidUrl && vid.readyState >= 2) ctx.drawImage(vid, 0, 0, c.width, c.height);
+      else if (vcamImg) ctx.drawImage(vcamImg, Math.sin(frame * 0.08) * 14, 0, c.width, c.height);
+      else {
+        ctx.strokeStyle = loopRunning ? "#10b981" : "#3b82f6";
+        ctx.lineWidth = 6;
+        ctx.strokeRect(24, 24, c.width - 48, c.height - 48);
+      }
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 32px monospace";
+      ctx.fillText(`VCAM #${frame} | ${store.models.vcam.vcamRandomDeviceId} | ${store.models.vcam.vcamSelectedApp || "none"}`, 48, 72);
     }
 
-    ["vcamRemoveDetection", "vcamLivenessDetection", "vcamFaceMatching", "vcamRemoveBiometric", "vcamAppHijackEnabled"]
-      .forEach(k => bindInput(k, el => { store.models.vcam[k] = el.checked; }));
-    bindInput("vcamSelectedApp", el => { store.models.vcam.vcamSelectedApp = el.value; });
-    bindInput("resolution", el => { store.models.vcam.resolution = el.value; });
-    bindInput("fps", el => { store.models.vcam.fps = Number(el.value); });
+    function loopTick() {
+      if (!loopRunning) return;
+      frame += 1;
+      drawVcam();
+      document.getElementById("vcamLog").textContent = `RUNNING | Frame: ${frame} | App: ${store.models.vcam.vcamSelectedApp || "none"}`;
+      rafId = requestAnimationFrame(loopTick);
+    }
+
+    document.getElementById("startLoopBtn").addEventListener("click", () => {
+      loopRunning = true;
+      const vid = document.getElementById("vcamSourceVideo");
+      if (vcamVidUrl) vid.play().catch(() => {});
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(loopTick);
+    });
+    document.getElementById("stopLoopBtn").addEventListener("click", () => {
+      loopRunning = false;
+      cancelAnimationFrame(rafId);
+      document.getElementById("vcamSourceVideo").pause();
+      document.getElementById("vcamLog").textContent = `STOPPED | Frame: ${frame}`;
+    });
 
     document.getElementById("genIdBtn").addEventListener("click", () => {
-      store.nextSimDeviceId();
+      store.models.vcam.vcamRandomDeviceId = `SIM_DEV_${Math.floor(100000 + Math.random() * 900000)}`;
+      store.save();
       hydrate();
     });
 
-    bindInput("deepfakeModel", el => { store.models.deepfake.deepfakeModel = el.value; });
-    bindInput("deepfakePrompt", el => { store.models.deepfake.deepfakePrompt = el.value; });
-    bindInput("documentType", el => { store.models.id.documentType = el.value; });
-
-    bindInput("obsIp", el => { store.models.obs.obsIp = el.value; });
-    bindInput("obsPort", el => {
-      const n = Number(el.value);
-      store.models.obs.obsPort = Number.isFinite(n) && n > 0 ? n : 4455;
+    ["vcamRemoveDetection","vcamLivenessDetection","vcamFaceMatching","vcamRemoveBiometric","vcamAppHijackEnabled"].forEach(k => {
+      document.getElementById(k).addEventListener("change", e => { store.models.vcam[k] = e.target.checked; store.save(); });
     });
-    bindInput("obsSecret", el => { store.models.obs.obsSecret = el.value; });
-    bindInput("obsScene", el => { store.models.obs.obsScene = el.value; });
+    document.getElementById("vcamSelectedApp").addEventListener("input", e => { store.models.vcam.vcamSelectedApp = e.target.value.trim(); store.save(); });
+    document.getElementById("resolution").addEventListener("change", e => { store.models.vcam.resolution = e.target.value; store.save(); });
+    document.getElementById("fps").addEventListener("change", e => { store.models.vcam.fps = Number(e.target.value); store.save(); });
 
-    function bindFile(inputId, section, key, previewId) {
+    function readImg(inputId, cb) {
       document.getElementById(inputId).addEventListener("change", e => {
         const f = e.target.files?.[0];
         if (!f) return;
         const r = new FileReader();
-        r.onload = ev => {
-          store.models[section][key] = ev.target.result;
-          store.save();
-          renderImg(previewId, ev.target.result);
-        };
+        r.onload = ev => cb(ev.target.result);
         r.readAsDataURL(f);
       });
     }
+    readImg("vcamPhotoInput", src => { const img = new Image(); img.onload = () => { vcamImg = img; drawVcam(); }; img.src = src; });
+    document.getElementById("vcamVideoInput").addEventListener("change", e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      if (vcamVidUrl) URL.revokeObjectURL(vcamVidUrl);
+      vcamVidUrl = URL.createObjectURL(f);
+      const vid = document.getElementById("vcamSourceVideo");
+      vid.src = vcamVidUrl; vid.load();
+    });
+    readImg("dfFaceInput", src => { store.models.deepfake.deepfakePhoto1 = src; store.save(); hydrate(); });
+    readImg("dfTargetInput", src => { store.models.deepfake.deepfakePhoto2 = src; store.save(); hydrate(); });
+    readImg("docFrontInput", src => { store.models.id.doc_result = src; store.save(); hydrate(); });
+    readImg("docBackInput", src => { store.models.id.doc_result_back = src; store.save(); hydrate(); });
 
-    bindFile("photo1Input", "deepfake", "deepfakePhoto1", "deepfakePhoto1");
-    bindFile("photo2Input", "deepfake", "deepfakePhoto2", "deepfakePhoto2");
-    bindFile("docFrontInput", "id", "doc_result", "doc_result");
-    bindFile("docBackInput", "id", "doc_result_back", "doc_result_back");
+    document.getElementById("dfRunBtn").addEventListener("click", () => {
+      const df = store.models.deepfake;
+      df.deepfakeModel = document.getElementById("deepfakeModel").value.trim() || "Avatar Alpha (CEO)";
+      df.deepfakePrompt = document.getElementById("deepfakePrompt").value;
+      df.outputMode = document.getElementById("dfOutputMode").value;
+      const c = document.getElementById("vcamCanvas");
+      df.deepfakeResultVideo = c.toDataURL("image/png");
+      store.save();
+      hydrate();
+    });
+
+    document.getElementById("obsConnectBtn").addEventListener("click", () => {
+      const obs = store.models.obs;
+      obs.obsIp = document.getElementById("obsIp").value.trim() || "127.0.0.1";
+      const p = Number(document.getElementById("obsPort").value);
+      obs.obsPort = Number.isFinite(p) && p > 0 ? p : 4455;
+      obs.obsSecret = document.getElementById("obsSecret").value;
+      obs.obsScene = document.getElementById("obsScene").value.trim() || "Virtual Stage";
+      store.save();
+      if (obsSocket) try { obsSocket.close(); } catch (_) {}
+      const log = document.getElementById("obsLog");
+      log.textContent = `Connecting ws://${obs.obsIp}:${obs.obsPort}...`;
+      try {
+        obsSocket = new WebSocket(`ws://${obs.obsIp}:${obs.obsPort}`);
+        obsSocket.onopen = () => { log.textContent = `CONNECTED | Scene: ${obs.obsScene}`; };
+        obsSocket.onerror = () => { log.textContent = `SOCKET_ERROR | Saved scene: ${obs.obsScene}`; };
+        obsSocket.onclose = () => { log.textContent = `DISCONNECTED | Saved scene: ${obs.obsScene}`; };
+      } catch (_) {
+        log.textContent = `OFFLINE_SAVED | Scene: ${obs.obsScene}`;
+      }
+    });
+
+    document.getElementById("saveDocBtn").addEventListener("click", () => {
+      store.models.id.documentType = document.getElementById("documentType").value;
+      store.save();
+      document.getElementById("docLog").textContent = `Saved: ${store.models.id.documentType}`;
+    });
+
+    (async () => {
+      const bridge = window.Capacitor?.Plugins?.InstalledApps || window.Capacitor?.Plugins?.KycFlowBridge;
+      if (!bridge?.getInstalledApps) return;
+      try {
+        const res = await bridge.getInstalledApps();
+        const apps = Array.isArray(res) ? res : (res?.apps || []);
+        const sel = document.getElementById("vcamAppSelect");
+        apps.forEach(a => {
+          const pkg = typeof a === "string" ? a : a.packageName;
+          if (!pkg) return;
+          const opt = document.createElement("option");
+          opt.value = pkg;
+          opt.textContent = a.label ? `${a.label} (${pkg})` : pkg;
+          sel.insertBefore(opt, sel.lastElementChild);
+        });
+      } catch (_) {}
+    })();
+
+    document.getElementById("vcamAppSelect").addEventListener("change", e => {
+      if (e.target.value && e.target.value !== "custom") {
+        store.models.vcam.vcamSelectedApp = e.target.value;
+        store.save(); hydrate();
+      }
+    });
+
+    document.getElementById("giftBtn").addEventListener("click", () => { statusEl.textContent = "Single-file hub active."; });
+    document.getElementById("bellBtn").addEventListener("click", () => { statusEl.textContent = "Models loaded."; });
 
     window.addEventListener("message", (ev) => {
       const msg = ev && ev.data;
       if (!msg || typeof msg !== "object" || msg.type !== "KYC_FLOW_SYNC") return;
       const mod = msg.module;
       if (!mod || !(mod in store.models) || !msg.data || typeof msg.data !== "object") return;
-
       const patch = { ...msg.data };
       if (mod === "obs" && "obsPort" in patch) {
         const n = Number(patch.obsPort);
         patch.obsPort = Number.isFinite(n) && n > 0 ? n : store.models.obs.obsPort;
       }
-
       Object.assign(store.models[mod], patch);
       store.save();
       hydrate();
-      document.getElementById("engineStatus").textContent = `Synced: ${mod}`;
+      statusEl.textContent = `Synced: ${mod}`;
     });
 
     hydrate();
   </script>
+  <script src="./kyc-flow-bundle.js"></script>
 </body>
 </html>
