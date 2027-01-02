@@ -114,16 +114,17 @@ jobs:
         working-directory: android
         run: |
           JAR_PATH="gradle/wrapper/gradle-wrapper.jar"
-          if [ ! -f "$JAR_PATH" ] || [ "$(wc -c < "$JAR_PATH")" -lt 1000 ]; then
-            echo "Repairing missing or invalid gradle-wrapper.jar..."
+          if [ ! -f "$JAR_PATH" ] || ! unzip -tq "$JAR_PATH" >/dev/null 2>&1; then
+            echo "Generating valid gradle-wrapper.jar..."
             GRADLE_VER="8.7"
             if [ -f "gradle/wrapper/gradle-wrapper.properties" ]; then
               PARSED=$(sed -n 's/.*gradle-\([0-9.]*\)-.*\.zip.*/\1/p' gradle/wrapper/gradle-wrapper.properties | head -n 1 || true)
               [ -n "$PARSED" ] && GRADLE_VER="$PARSED"
             fi
+            rm -rf /tmp/gradle_dist /tmp/gradle.zip
             curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip" -o /tmp/gradle.zip
             unzip -q /tmp/gradle.zip -d /tmp/gradle_dist
-            cp /tmp/gradle_dist/gradle-${GRADLE_VER}/lib/gradle-launcher-*.jar "$JAR_PATH"
+            /tmp/gradle_dist/gradle-${GRADLE_VER}/bin/gradle wrapper --gradle-version "$GRADLE_VER" --distribution-type all
             chmod +x gradlew
           fi
 
