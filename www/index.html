@@ -93,56 +93,99 @@
       width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid #2e1d52;
       background: #120b24; color: #f8fafc; font-size: 14px;
     }
-    input::placeholder { color: #64748b; }
+    input::placeholder, textarea::placeholder { color: #64748b; }
     input[type="checkbox"] { width: 20px; height: 20px; accent-color: #2563eb; }
     button.action { background: linear-gradient(90deg, #e11d48, #10b981); border: none; font-weight: 800; cursor: pointer; margin-top: 10px; }
+    button.action:disabled { opacity: 0.65; cursor: not-allowed; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     canvas { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #020617; display: block; margin-top: 10px; }
     .log { margin-top: 10px; background: #05070f; border: 1px solid #23304c; border-radius: 12px; padding: 10px; font-family: ui-monospace, monospace; font-size: 12px; color: #4ade80; white-space: pre-line; }
     .preview { margin-top: 8px; padding: 10px; border: 1px dashed #58319c; border-radius: 12px; text-align: center; font-size: 12px; color: #cbd5e1; }
     .preview img, .preview video { max-width: 100%; border-radius: 8px; }
 
-    /* CREATE DOC matching layout */
-    .id-photo-box {
-      border: 2px dashed rgba(245, 158, 11, 0.78);
-      border-radius: 20px;
-      background: rgba(23, 13, 46, 0.86);
+    /* DEEPFAKE AI */
+    .df-panel {
+      background: rgba(24, 13, 47, 0.9);
       backdrop-filter: blur(8px);
-      padding: 36px 16px;
-      text-align: center;
-      cursor: pointer;
+      border: 1px solid rgba(139, 92, 246, 0.28);
+      border-radius: 22px;
+      padding: 16px;
       margin-bottom: 14px;
-      display: block;
+    }
+    .df-panel-title { font-size: 16px; font-weight: 800; text-align: center; color: #f8fafc; margin-bottom: 14px; }
+    .df-headers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 10px; font-size: 13px; font-weight: 700; }
+    .df-h-face { color: #22d3ee; display: flex; align-items: center; gap: 6px; }
+    .df-h-target { color: #fb7185; display: flex; align-items: center; gap: 6px; }
+    .df-upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .df-drop {
+      border: 2px dashed rgba(34, 211, 238, 0.55); border-radius: 18px;
+      background: rgba(18, 10, 36, 0.92); min-height: 190px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; cursor: pointer; padding: 12px; text-align: center;
+    }
+    .df-drop.target { border-color: rgba(251, 113, 133, 0.65); }
+    .df-drop input[type="file"] { display: none; }
+    .df-drop img { max-height: 155px; max-width: 100%; border-radius: 12px; object-fit: cover; }
+    .df-drop-label { font-size: 14px; font-weight: 700; color: #f8fafc; }
+    .df-sec-head { font-size: 14px; font-weight: 800; color: #f8fafc; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .df-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .df-preset-btn {
+      padding: 13px 8px; border-radius: 14px; border: 1px solid rgba(139, 92, 246, 0.3);
+      background: rgba(18, 10, 36, 0.9); color: #e2e8f0; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .df-preset-btn.active { border-color: #c084fc; background: rgba(126, 34, 206, 0.38); color: #fff; }
+    .df-textarea {
+      width: 100%; min-height: 112px; border-radius: 14px;
+      border: 1px solid rgba(139, 92, 246, 0.25); background: rgba(12, 7, 25, 0.95);
+      color: #f8fafc; padding: 12px; font-size: 14px; resize: vertical;
+    }
+    .df-counter { text-align: right; font-size: 12px; color: #94a3b8; margin-top: 8px; }
+    .df-mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .df-mode-btn {
+      padding: 14px; border-radius: 14px; border: 1px solid rgba(139, 92, 246, 0.3);
+      background: rgba(24, 13, 47, 0.9); color: #cbd5e1; font-size: 14px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .df-mode-btn.active { background: linear-gradient(90deg, #9333ea, #c026d3); border-color: transparent; color: #fff; }
+    .df-run-btn {
+      width: 100%; padding: 16px; border-radius: 16px; border: none;
+      background: linear-gradient(90deg, #7e22ce, #a21caf); color: #e2e8f0;
+      font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .df-run-btn.ready { background: linear-gradient(90deg, #a855f7, #ec4899); color: #fff; }
+    .df-run-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .df-result-box {
+      margin-top: 12px; padding: 14px; border-radius: 16px;
+      border: 1px dashed rgba(192, 132, 252, 0.45); background: rgba(18, 10, 36, 0.85);
+      text-align: center; font-size: 13px; color: #cbd5e1;
+    }
+    .df-result-box img, .df-result-box video, .df-result-box canvas { max-width: 100%; border-radius: 12px; }
+
+    /* CREATE DOC */
+    .id-photo-box {
+      border: 2px dashed rgba(245, 158, 11, 0.78); border-radius: 20px;
+      background: rgba(23, 13, 46, 0.86); backdrop-filter: blur(8px);
+      padding: 36px 16px; text-align: center; cursor: pointer; margin-bottom: 14px; display: block;
     }
     .id-photo-box input[type="file"] { display: none; }
     .id-photo-box img { max-height: 190px; border-radius: 12px; display: block; margin: 0 auto 8px; }
     .id-photo-label { font-size: 15px; font-weight: 700; color: #f8fafc; margin-top: 10px; }
     .id-cam-icon { color: #f59e0b; display: inline-flex; align-items: center; justify-content: center; }
     .id-form-card {
-      background: rgba(25, 14, 51, 0.88);
-      backdrop-filter: blur(8px);
-      border: 1px solid #2d1b54;
-      border-radius: 20px;
-      padding: 16px;
-      margin-bottom: 16px;
+      background: rgba(25, 14, 51, 0.88); backdrop-filter: blur(8px);
+      border: 1px solid #2d1b54; border-radius: 20px; padding: 16px; margin-bottom: 16px;
     }
     .id-section-title { font-size: 16px; font-weight: 800; color: #f8fafc; margin-bottom: 12px; }
     .id-req { color: #f43f5e; }
     .id-date-wrap { position: relative; }
     .id-date-wrap input[type="date"] { padding-right: 44px; }
-    .id-cal-icon {
-      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
-      color: #14b8a6; pointer-events: none; display: inline-flex; align-items: center;
-    }
+    .id-cal-icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #14b8a6; pointer-events: none; display: inline-flex; align-items: center; }
     .id-create-btn {
       width: 100%; padding: 15px; border-radius: 999px; border: none;
       background: #4e3b28; color: #94a3b8; font-size: 15px; font-weight: 700;
       display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
     }
-    .id-create-btn.ready {
-      background: linear-gradient(90deg, #b45309, #f59e0b);
-      color: #0b0617;
-    }
+    .id-create-btn.ready { background: linear-gradient(90deg, #b45309, #f59e0b); color: #0b0617; }
     .id-meta-note { margin-top: 10px; font-size: 12px; color: #cbd5e1; text-align: center; display: none; }
     #docPreviewWrap { display: none; margin-top: 14px; text-align: center; }
     #docPreviewImg { max-width: 100%; border-radius: 14px; border: 1px solid #f59e0b; }
@@ -229,16 +272,64 @@
 
   <!-- 2. DEEPFAKE AI -->
   <section class="module-view" id="view-deepfake">
-    <div class="topbar-nav"><button class="back-btn" data-back type="button">Back to Hub</button><strong>DEEPFAKE AI</strong></div>
-    <div class="card">
-      <div class="field"><label>deepfakeModel</label><input type="text" id="deepfakeModel" value="Avatar Alpha (CEO)" /></div>
-      <div class="grid-2">
-        <div class="field"><label>Upload Face</label><input type="file" id="dfFaceInput" accept="image/*" /><div class="preview" id="dfFacePreview">None</div></div>
-        <div class="field"><label>Upload Target</label><input type="file" id="dfTargetInput" accept="image/*" /><div class="preview" id="dfTargetPreview">None</div></div>
+    <div class="topbar-nav">
+      <button class="back-btn" data-back type="button">Back to Hub</button>
+      <strong>DEEPFAKE AI</strong>
+    </div>
+
+    <div class="df-panel">
+      <div class="df-panel-title">AI Face Fusion &amp; Deepfake AI Frame</div>
+      <div class="df-headers">
+        <div class="df-h-face">Source Face</div>
+        <div class="df-h-target">Target Frame</div>
       </div>
-      <div class="field"><label>Prompt</label><textarea id="deepfakePrompt" maxlength="500" rows="3"></textarea></div>
-      <button class="action" id="dfRunBtn" type="button">Generate Preview</button>
-      <div class="preview" id="dfResult">Pending engine</div>
+      <div class="df-upload-grid">
+        <label class="df-drop" for="dfFaceInput">
+          <input type="file" id="dfFaceInput" accept="image/*" />
+          <div id="dfFacePreview">
+            <div style="color:#22d3ee;font-size:28px;">+</div>
+            <div class="df-drop-label">Upload Face</div>
+          </div>
+        </label>
+        <label class="df-drop target" for="dfTargetInput">
+          <input type="file" id="dfTargetInput" accept="image/*" />
+          <div id="dfTargetPreview">
+            <div style="color:#fb7185;font-size:28px;">+</div>
+            <div class="df-drop-label">Upload Target</div>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <div class="df-panel">
+      <div class="df-sec-head">Quick Motion Presets</div>
+      <div class="df-presets">
+        <button class="df-preset-btn" type="button" data-preset="Head Rotation">Head Rotation</button>
+        <button class="df-preset-btn active" type="button" data-preset="Natural Liveness">Natural Liveness</button>
+        <button class="df-preset-btn" type="button" data-preset="Blink &amp; Nod">Blink &amp; Nod</button>
+      </div>
+    </div>
+
+    <div class="df-panel">
+      <div class="df-sec-head">Motion Generation Prompt</div>
+      <textarea
+        class="df-textarea"
+        id="deepfakePrompt"
+        maxlength="500"
+        placeholder="Describe your custom motion instructions or select a preset above..."
+      ></textarea>
+      <div class="df-counter" id="dfCounter">0/500 characters</div>
+    </div>
+
+    <div class="df-panel">
+      <div class="df-mode-row">
+        <button class="df-mode-btn active" id="modeVideoBtn" type="button" data-mode="video">Video Output</button>
+        <button class="df-mode-btn" id="modeImageBtn" type="button" data-mode="image">Image Output</button>
+      </div>
+      <button class="df-run-btn" id="dfRunBtn" type="button">Generate AI Motion Video</button>
+      <div class="df-result-box" id="dfResult">Pending engine</div>
+      <button class="action" id="dfSaveGalleryBtn" type="button" style="display:none;">Save to Gallery</button>
+      <div class="log" id="dfGalleryLog" style="display:none;"></div>
     </div>
   </section>
 
@@ -257,7 +348,7 @@
     </div>
   </section>
 
-  <!-- 4. CREATE DOC (Canvas render + MediaStorePlugin.saveImage) -->
+  <!-- 4. CREATE DOC -->
   <section class="module-view" id="view-id">
     <div class="topbar-nav">
       <button class="back-btn" data-back type="button">Back to Hub</button>
@@ -278,7 +369,6 @@
 
     <div class="id-form-card">
       <div class="id-section-title">Document Information</div>
-
       <div class="field">
         <label>Country <span class="id-req">*</span></label>
         <select id="idCountry">
@@ -289,7 +379,6 @@
           <option value="Bangladesh">Bangladesh</option>
         </select>
       </div>
-
       <div class="field">
         <label>Document Type <span class="id-req">*</span></label>
         <select id="documentType">
@@ -307,7 +396,6 @@
           <option value="Voter Registration Card">Voter Registration Card</option>
         </select>
       </div>
-
       <div class="grid-2">
         <div class="field">
           <label>First Name <span class="id-req">*</span></label>
@@ -318,7 +406,6 @@
           <input type="text" id="idLastName" placeholder="Enter last name" />
         </div>
       </div>
-
       <div class="field">
         <label>Date of Birth <span class="id-req">*</span></label>
         <div class="id-date-wrap">
@@ -330,7 +417,6 @@
           </span>
         </div>
       </div>
-
       <div class="field">
         <label>Gender</label>
         <select id="idGender">
@@ -340,12 +426,10 @@
           <option value="Other">Other</option>
         </select>
       </div>
-
       <div class="field">
         <label>Document Number</label>
         <input type="text" id="idDocNumber" placeholder="Enter document number" />
       </div>
-
       <div class="field">
         <label>Nationality</label>
         <input type="text" id="idNationality" placeholder="Enter nationality" />
@@ -360,7 +444,6 @@
     </button>
     <div class="id-meta-note" id="docLog"></div>
 
-    <!-- Hidden Canvas for rendering PNG card -->
     <canvas id="docCanvas" width="1024" height="640" style="display:none;"></canvas>
     <div id="docPreviewWrap">
       <img id="docPreviewImg" alt="Document Preview" />
@@ -374,9 +457,19 @@
     });
 
     const DEEPFAKE_ENDPOINT = "https://fri-stamps-roses-hence.trycloudflare.com";
+    const HEAD_SEQUENCE = [
+      { label: "RIGHT",  yaw:  0.28, pitch:  0.00, ms: 900 },
+      { label: "LEFT",   yaw: -0.28, pitch:  0.00, ms: 900 },
+      { label: "CENTER", yaw:  0.00, pitch:  0.00, ms: 750 },
+      { label: "UP",     yaw:  0.00, pitch: -0.24, ms: 900 },
+      { label: "FRONT",  yaw:  0.00, pitch:  0.00, ms: 900 }
+    ];
+
     const hubView = document.getElementById("hubView");
     const statusEl = document.getElementById("engineStatus");
-    let dfFace = null, dfTarget = null, vcamImg = null, rafId = null, frame = 0, idTopPhoto = null;
+    let dfFace = null, dfTarget = null, dfPreset = "Natural Liveness", dfMode = "video", dfBusy = false;
+    let lastGeneratedMedia = null;
+    let vcamImg = null, rafId = null, frame = 0, idTopPhoto = null;
 
     function openView(name) {
       hubView.classList.add("hidden");
@@ -407,6 +500,283 @@
         r.readAsDataURL(f);
       });
     }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+    function updateDfRunButton() {
+      const btn = document.getElementById("dfRunBtn");
+      const ready = Boolean(dfFace || dfTarget);
+      btn.classList.toggle("ready", ready);
+      btn.textContent = dfMode === "image" ? "Generate AI Fusion Image" : "Generate AI Motion Video";
+    }
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        dfPreset = btn.dataset.preset;
+        document.querySelectorAll("[data-preset]").forEach(b => b.classList.toggle("active", b === btn));
+        const ta = document.getElementById("deepfakePrompt");
+        if (!ta.value.trim()) ta.value = dfPreset;
+        document.getElementById("dfCounter").textContent = `${ta.value.length}/500 characters`;
+      });
+    });
+
+    document.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        dfMode = btn.dataset.mode;
+        document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b === btn));
+        updateDfRunButton();
+      });
+    });
+
+    document.getElementById("deepfakePrompt").addEventListener("input", (e) => {
+      document.getElementById("dfCounter").textContent = `${e.target.value.length}/500 characters`;
+    });
+
+    readDataUrl("vcamPhotoInput", (src) => { const img = new Image(); img.onload = () => { vcamImg = img; drawVcam(); }; img.src = src; });
+    readDataUrl("dfFaceInput", (src) => {
+      dfFace = src;
+      document.getElementById("dfFacePreview").innerHTML = `<img src="${src}" alt="Source Face" /><div class="df-drop-label">Change Face</div>`;
+      updateDfRunButton();
+    });
+    readDataUrl("dfTargetInput", (src) => {
+      dfTarget = src;
+      document.getElementById("dfTargetPreview").innerHTML = `<img src="${src}" alt="Target Frame" /><div class="df-drop-label">Change Target</div>`;
+      updateDfRunButton();
+    });
+
+    async function pollDeepfakeJob(jobId, resEl) {
+      for (let i = 0; i < 90; i++) {
+        await new Promise(r => setTimeout(r, 3000));
+        const r = await fetch(`${DEEPFAKE_ENDPOINT}/api/deepfake/${encodeURIComponent(jobId)}`);
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || `Status check failed (${r.status})`);
+        if (j.status === "completed" && j.outputUrl) return j.outputUrl;
+        if (j.status === "failed") throw new Error(j.error || "AI job failed");
+        resEl.textContent = `Processing AI job (${i + 1}/90)...`;
+      }
+      throw new Error("AI job timed out");
+    }
+
+    function recordLocalHeadMotionVideo(photoDataUrl, resEl) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 640;
+          canvas.height = 640;
+          const ctx = canvas.getContext("2d");
+
+          if (typeof MediaRecorder === "undefined" || !canvas.captureStream) {
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resEl.innerHTML = "";
+            resEl.appendChild(canvas);
+            resolve({ blob: null, url: canvas.toDataURL("image/png"), isFallbackImage: true });
+            return;
+          }
+
+          const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+            ? "video/webm;codecs=vp9"
+            : "video/webm";
+          const stream = canvas.captureStream(30);
+          const recorder = new MediaRecorder(stream, { mimeType });
+          const chunks = [];
+
+          recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+          recorder.onstop = () => {
+            const blob = new Blob(chunks, { type: "video/webm" });
+            resolve({ blob, url: URL.createObjectURL(blob), isFallbackImage: false });
+          };
+          recorder.onerror = (e) => reject(e.error || e);
+
+          const keys = [{ yaw: 0, pitch: 0, label: "START" }, ...HEAD_SEQUENCE];
+          let idx = 0;
+          let segStart = performance.now();
+          recorder.start();
+
+          function drawFrame(now) {
+            const curr = keys[idx];
+            const next = keys[Math.min(keys.length - 1, idx + 1)];
+            const dur = curr.ms || 800;
+            const rawT = Math.min(1, (now - segStart) / dur);
+            const t = easeInOut(rawT);
+            const yaw = lerp(curr.yaw, next.yaw, t);
+            const pitch = lerp(curr.pitch, next.pitch, t);
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            const cx = canvas.width * 0.5, cy = canvas.height * 0.45;
+            const rx = canvas.width * 0.22, ry = canvas.height * 0.29;
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.translate(cx + yaw * rx * 0.72, cy + pitch * ry * 0.65);
+            ctx.scale(Math.max(0.76, 1 - Math.abs(yaw) * 0.24), Math.max(0.84, 1 - Math.abs(pitch) * 0.16));
+            ctx.drawImage(img, -cx, -cy, canvas.width, canvas.height);
+            ctx.restore();
+
+            ctx.fillStyle = "rgba(11, 6, 24, 0.72)";
+            ctx.fillRect(16, 16, 210, 32);
+            ctx.fillStyle = "#4ade80";
+            ctx.font = "bold 14px monospace";
+            ctx.fillText(`MOTION: ${curr.label}`, 24, 37);
+
+            if (rawT >= 1) {
+              if (idx < keys.length - 1) { idx++; segStart = now; requestAnimationFrame(drawFrame); }
+              else setTimeout(() => recorder.stop(), 180);
+            } else {
+              requestAnimationFrame(drawFrame);
+            }
+          }
+
+          resEl.textContent = "Recording head-motion sequence...";
+          requestAnimationFrame(drawFrame);
+        };
+        img.onerror = () => reject(new Error("Failed to load face image"));
+        img.src = photoDataUrl;
+      });
+    }
+
+    async function saveGeneratedToGallery(media) {
+      if (!media) throw new Error("No generated media to save.");
+      const mediaPlugin =
+        window.Capacitor?.Plugins?.MediaStorePlugin ||
+        window.Capacitor?.Plugins?.KycFlowBridge;
+
+      let blob = media.blob;
+      if (!blob && media.url) {
+        const resp = await fetch(media.url);
+        blob = await resp.blob();
+      }
+      if (!blob) throw new Error("Media data unavailable.");
+
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+
+      if (media.isImage && mediaPlugin?.saveImage) {
+        await mediaPlugin.saveImage({ base64, fileName: media.fileName, album: "KYC_Flow" });
+        return `Saved to Gallery (Pictures/KYC_Flow): ${media.fileName}`;
+      }
+      if (!media.isImage && mediaPlugin?.saveVideo) {
+        await mediaPlugin.saveVideo({
+          base64,
+          fileName: media.fileName,
+          album: "KYC_Flow",
+          mimeType: media.mimeType || "video/webm"
+        });
+        return `Saved to Gallery (Movies/KYC_Flow): ${media.fileName}`;
+      }
+
+      const dlUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = dlUrl;
+      a.download = media.fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(dlUrl), 4000);
+      return `Saved via download: ${media.fileName}`;
+    }
+
+    document.getElementById("dfSaveGalleryBtn").addEventListener("click", async () => {
+      const logEl = document.getElementById("dfGalleryLog");
+      logEl.style.display = "block";
+      logEl.textContent = "Saving to gallery...";
+      try {
+        logEl.textContent = await saveGeneratedToGallery(lastGeneratedMedia);
+      } catch (err) {
+        logEl.textContent = `Gallery save error: ${err.message || err}`;
+      }
+    });
+
+    document.getElementById("dfRunBtn").addEventListener("click", async () => {
+      if (dfBusy) return;
+      const btn = document.getElementById("dfRunBtn");
+      const resEl = document.getElementById("dfResult");
+      const saveBtn = document.getElementById("dfSaveGalleryBtn");
+      const galleryLog = document.getElementById("dfGalleryLog");
+      const sourcePhoto = dfFace || dfTarget;
+
+      if (!sourcePhoto) {
+        resEl.textContent = "Please upload Face first.";
+        return;
+      }
+
+      dfBusy = true;
+      btn.disabled = true;
+      const prompt =
+        document.getElementById("deepfakePrompt").value.trim() ||
+        "Keep body still, turn head right, left, center, look up, return front";
+
+      try {
+        resEl.textContent = "Sending to AI server...";
+        let outputUrl = null;
+        let localBlob = null;
+        let isFallbackImage = false;
+
+        try {
+          const r = await fetch(`${DEEPFAKE_ENDPOINT}/api/deepfake`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              mode: dfMode,
+              singlePhotoOnly: true,
+              lockBody: true,
+              sequence: HEAD_SEQUENCE,
+              preset: dfPreset,
+              prompt,
+              sourceFace: sourcePhoto,
+              targetFrame: dfTarget || null
+            })
+          });
+          const j = await r.json().catch(() => ({}));
+          if (r.ok) {
+            outputUrl = j.outputUrl || (j.jobId ? await pollDeepfakeJob(j.jobId, resEl) : null);
+          }
+        } catch (_) {
+          outputUrl = null;
+        }
+
+        if (!outputUrl) {
+          statusEl.textContent = "Server offline — generating local motion preview...";
+          const local = await recordLocalHeadMotionVideo(sourcePhoto, resEl);
+          outputUrl = local.url;
+          localBlob = local.blob;
+          isFallbackImage = local.isFallbackImage;
+        }
+
+        const isImage = dfMode === "image" || isFallbackImage;
+        const ext = isImage ? "png" : "webm";
+        const mimeType = isImage ? "image/png" : "video/webm";
+        const fileName = `KYC_MOTION_${Date.now()}.${ext}`;
+
+        resEl.innerHTML = isImage
+          ? `<img src="${outputUrl}" alt="AI Result" />`
+          : `<video src="${outputUrl}" controls playsinline autoplay loop></video>`;
+
+        lastGeneratedMedia = { url: outputUrl, blob: localBlob, isImage, fileName, mimeType };
+        saveBtn.style.display = "block";
+        galleryLog.style.display = "block";
+        try {
+          galleryLog.textContent = await saveGeneratedToGallery(lastGeneratedMedia);
+        } catch (saveErr) {
+          galleryLog.textContent = `Auto-save pending (${saveErr.message}) — tap Save to Gallery.`;
+        }
+        statusEl.textContent = "Deepfake output ready.";
+      } catch (err) {
+        resEl.textContent = `Error: ${err.message || err}`;
+        statusEl.textContent = "Deepfake request failed.";
+      } finally {
+        dfBusy = false;
+        btn.disabled = false;
+      }
+    });
 
     function renderTopPhotoPreview(src) {
       const box = document.getElementById("idTopPhotoPreview");
@@ -454,9 +824,6 @@
       note.textContent = "";
     });
 
-    readDataUrl("vcamPhotoInput", (src) => { const img = new Image(); img.onload = () => { vcamImg = img; drawVcam(); }; img.src = src; });
-    readDataUrl("dfFaceInput", (src) => { dfFace = src; document.getElementById("dfFacePreview").innerHTML = `<img src="${src}" />`; });
-    readDataUrl("dfTargetInput", (src) => { dfTarget = src; document.getElementById("dfTargetPreview").innerHTML = `<img src="${src}" />`; });
     readDataUrl("idTopPhotoInput", (src) => { idTopPhoto = src; renderTopPhotoPreview(src); });
 
     function drawVcam() {
@@ -475,29 +842,6 @@
       tick();
     });
 
-    document.getElementById("dfRunBtn").addEventListener("click", async () => {
-      const resEl = document.getElementById("dfResult");
-      if (!dfFace || !dfTarget) { resEl.textContent = "Upload both Face and Target images."; return; }
-      resEl.textContent = "Sending to AI server...";
-      try {
-        const r = await fetch(`${DEEPFAKE_ENDPOINT}/api/deepfake`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            mode: "video",
-            model: document.getElementById("deepfakeModel").value || "Avatar Alpha (CEO)",
-            prompt: document.getElementById("deepfakePrompt").value || "",
-            sourceFace: dfFace,
-            targetFrame: dfTarget
-          })
-        });
-        const j = await r.json().catch(() => ({}));
-        resEl.textContent = r.ok ? JSON.stringify(j) : ("Error: " + (j.error || r.status));
-      } catch (err) {
-        resEl.textContent = "Network error: " + err.message;
-      }
-    });
-
     document.getElementById("obsConnectBtn").addEventListener("click", () => {
       const ip = document.getElementById("obsIp").value || "127.0.0.1";
       const port = document.getElementById("obsPort").value || "4455";
@@ -513,7 +857,6 @@
     async function buildDocCardDataUrl() {
       const c = document.getElementById("docCanvas");
       const ctx = c.getContext("2d");
-
       const country = document.getElementById("idCountry").value || "-";
       const docType = document.getElementById("documentType").value || "-";
       const first = document.getElementById("idFirstName").value.trim();
@@ -523,40 +866,26 @@
       const docNo = document.getElementById("idDocNumber").value.trim() || "-";
       const nat = document.getElementById("idNationality").value.trim() || "-";
 
-      // Card background
       const grad = ctx.createLinearGradient(0, 0, c.width, c.height);
       grad.addColorStop(0, "#120b24");
       grad.addColorStop(1, "#1e113d");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, c.width, c.height);
 
-      // Border
       ctx.strokeStyle = "#f59e0b";
       ctx.lineWidth = 6;
       ctx.strokeRect(20, 20, c.width - 40, c.height - 40);
 
-      // Header
       ctx.fillStyle = "#f59e0b";
       ctx.font = "bold 32px sans-serif";
       ctx.fillText(`${country} — ${docType}`, 56, 86);
 
-      ctx.strokeStyle = "rgba(245, 158, 11, 0.35)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(56, 108);
-      ctx.lineTo(c.width - 56, 108);
-      ctx.stroke();
-
-      // Photo frame
       ctx.fillStyle = "#0b0618";
       ctx.fillRect(56, 140, 250, 310);
       if (typeof idTopPhoto === "string" && idTopPhoto) {
         await new Promise((resolve) => {
           const img = new Image();
-          img.onload = () => {
-            ctx.drawImage(img, 56, 140, 250, 310);
-            resolve();
-          };
+          img.onload = () => { ctx.drawImage(img, 56, 140, 250, 310); resolve(); };
           img.onerror = resolve;
           img.src = idTopPhoto;
         });
@@ -565,7 +894,6 @@
       ctx.lineWidth = 3;
       ctx.strokeRect(56, 140, 250, 310);
 
-      // Details
       ctx.fillStyle = "#f8fafc";
       ctx.font = "bold 28px sans-serif";
       ctx.fillText(`Name: ${first} ${last}`.trim(), 345, 185);
@@ -576,11 +904,6 @@
       ctx.fillText(`Document No: ${docNo}`, 345, 340);
       ctx.fillText(`Nationality: ${nat}`, 345, 390);
 
-      // Footer tag
-      ctx.fillStyle = "#10b981";
-      ctx.font = "bold 20px monospace";
-      ctx.fillText(`GENERATED • ${new Date().toISOString().slice(0, 10)}`, 56, 565);
-
       return c.toDataURL("image/png");
     }
 
@@ -589,25 +912,15 @@
       const previewWrap = document.getElementById("docPreviewWrap");
       const previewImg = document.getElementById("docPreviewImg");
       note.style.display = "block";
-
-      const country = document.getElementById("idCountry").value || "-";
-      const docType = document.getElementById("documentType").value || "-";
-      const name = `${document.getElementById("idFirstName").value} ${document.getElementById("idLastName").value}`.trim();
-
       try {
         const dataUrl = await buildDocCardDataUrl();
         const base64 = dataUrl.split(",")[1];
         const fileName = `KYC_${Date.now()}.png`;
-
         if (previewImg && previewWrap) {
           previewImg.src = dataUrl;
           previewWrap.style.display = "block";
         }
-
-        const mediaPlugin =
-          window.Capacitor?.Plugins?.MediaStorePlugin ||
-          window.Capacitor?.Plugins?.KycFlowBridge;
-
+        const mediaPlugin = window.Capacitor?.Plugins?.MediaStorePlugin || window.Capacitor?.Plugins?.KycFlowBridge;
         if (mediaPlugin?.saveImage) {
           await mediaPlugin.saveImage({ base64, fileName, album: "KYC_Flow" });
           note.textContent = `Saved to Gallery (Pictures/KYC_Flow): ${fileName}`;
@@ -618,7 +931,7 @@
           document.body.appendChild(a);
           a.click();
           a.remove();
-          note.textContent = `Saved via download fallback: ${fileName} (${country} | ${docType} | ${name})`;
+          note.textContent = `Saved via download fallback: ${fileName}`;
         }
       } catch (err) {
         note.textContent = `Save failed: ${err.message || err}`;
