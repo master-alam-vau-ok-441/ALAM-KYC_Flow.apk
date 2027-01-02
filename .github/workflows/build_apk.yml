@@ -50,7 +50,7 @@ jobs:
           [ -f "android/app/src/main/java/com/kycflow/app/MediaStorePlugin.java" ] && cp "android/app/src/main/java/com/kycflow/app/MediaStorePlugin.java" /tmp/kyc_backup/java/ || true
           [ -f "android/app/src/main/java/com/kycflow/app/InstalledAppsPlugin.java" ] && cp "android/app/src/main/java/com/kycflow/app/InstalledAppsPlugin.java" /tmp/kyc_backup/java/ || true
 
-      - name: Bootstrap Capacitor project if missing
+      - name: Bootstrap Capacitor project if missing or broken
         run: |
           if [ ! -f "package.json" ]; then
             npm init -y
@@ -61,7 +61,9 @@ jobs:
           if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
             ./node_modules/.bin/cap init "KYC Flow" "com.kycflow.app" --web-dir=www
           fi
-          if [ ! -d "android" ]; then
+          if [ ! -f "android/settings.gradle" ] && [ ! -f "android/settings.gradle.kts" ]; then
+            echo "Android Gradle project missing or incomplete; recreating via Capacitor..."
+            rm -rf android
             ./node_modules/.bin/cap add android
           fi
 
