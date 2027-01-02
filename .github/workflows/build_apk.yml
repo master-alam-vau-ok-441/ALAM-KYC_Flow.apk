@@ -6,208 +6,59 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Backup www, config, and native plugins
-        shell: bash
-        run: |
-          set -e
-          mkdir -p /tmp/kyc_backup
-
-          if [ -d "www" ]; then
-            cp -r www /tmp/kyc_backup/www
-          elif [ -d "ALAM-KYC_Flow.apk-main/www" ]; then
-            cp -r ALAM-KYC_Flow.apk-main/www /tmp/kyc_backup/www
-          fi
-
-          if [ -f "package.json" ]; then
-            cp package.json /tmp/kyc_backup/package.json
-          elif [ -f "ALAM-KYC_Flow.apk-main/package.json" ]; then
-            cp ALAM-KYC_Flow.apk-main/package.json /tmp/kyc_backup/package.json
-          fi
-
-          if [ -f "capacitor.config.json" ]; then
-            cp capacitor.config.json /tmp/kyc_backup/capacitor.config.json
-          elif [ -f "ALAM-KYC_Flow.apk-main/capacitor.config.json" ]; then
-            cp ALAM-KYC_Flow.apk-main/capacitor.config.json /tmp/kyc_backup/capacitor.config.json
-          fi
-
-          for plugin in InstalledAppsPlugin.java MediaStorePlugin.java; do
-            P1="android/app/src/main/java/com/kycflow/app/${plugin}"
-            P2="ALAM-KYC_Flow.apk-main/android/app/src/main/java/com/kycflow/app/${plugin}"
-            if [ -f "$P1" ]; then
-              cp "$P1" "/tmp/kyc_backup/${plugin}"
-            elif [ -f "$P2" ]; then
-              cp "$P2" "/tmp/kyc_backup/${plugin}"
-            fi
-          done
-
-      - name: Setup Java 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Setup Node.js 20
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
-      - name: Use preinstalled Android SDK & accept licenses
-        shell: bash
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: "11.0"
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0"
+
+      - name: Backup custom KYC Flow files
         run: |
-          set -e
-          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          export ANDROID_HOME="$SDK_ROOT"
-          export ANDROID_SDK_ROOT="$SDK_ROOT"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          mkdir -p /tmp/kyc_backup/java
+          [ -f "www/index.html" ] && cp "www/index.html" /tmp/kyc_backup/index.html || true
+          [ -f "www/bg-face.jpg" ] && cp "www/bg-face.jpg" /tmp/kyc_backup/bg-face.jpg || true
+          [ -f "android/app/src/main/java/com/kycflow/app/MediaStorePlugin.java" ] && cp "android/app/src/main/java/com/kycflow/app/MediaStorePlugin.java" /tmp/kyc_backup/java/ || true
+          [ -f "android/app/src/main/java/com/kycflow/app/InstalledAppsPlugin.java" ] && cp "android/app/src/main/java/com/kycflow/app/InstalledAppsPlugin.java" /tmp/kyc_backup/java/ || true
 
-          SDKMANAGER=""
-          for c in \
-            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
-            "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" \
-            "$SDK_ROOT/cmdline-tools/bin/sdkmanager"; do
-            if [ -x "$c" ]; then
-              SDKMANAGER="$c"
-              break
-            fi
-          done
-
-          if [ -n "$SDKMANAGER" ]; then
-            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
-          fi
-
-      - name: Setup Gradle cache
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Rebuild clean Capacitor Android project if needed
-        shell: bash
+      - name: Bootstrap Capacitor project if missing
         run: |
-          set -e
-
-          if [ -d "/tmp/kyc_backup/www" ]; then
-            rm -rf www
-            cp -r /tmp/kyc_backup/www ./www
-          fi
-
-          test -f www/index.html
-          test -f www/bg-face.jpg || echo "Warning: www/bg-face.jpg not found in repo"
-
-          if [ -f "/tmp/kyc_backup/package.json" ] && [ ! -f "package.json" ]; then
-            cp /tmp/kyc_backup/package.json ./package.json
-          fi
-
-          if [ -f "/tmp/kyc_backup/capacitor.config.json" ] && [ ! -f "capacitor.config.json" ]; then
-            cp /tmp/kyc_backup/capacitor.config.json ./capacitor.config.json
-          fi
-
           if [ ! -f "package.json" ]; then
-            cat > package.json <<'EOF'
-          {
-            "name": "alam-kyc-flow",
-            "version": "1.0.0",
-            "private": true,
-            "dependencies": {
-              "@capacitor/android": "^6.0.0",
-              "@capacitor/core": "^6.0.0"
-            },
-            "devDependencies": {
-              "@capacitor/cli": "^6.0.0"
-            }
-          }
-          EOF
+            npm init -y
+            npm install @capacitor/core @capacitor/cli @capacitor/android
+            npx cap init "KYC Flow" "com.kycflow.app" --web-dir=www
           fi
-
-          if [ ! -f "capacitor.config.json" ]; then
-            cat > capacitor.config.json <<'EOF'
-          {
-            "appId": "com.kycflow.app",
-            "appName": "Alamgir KYC Flow APK",
-            "webDir": "www",
-            "server": {
-              "androidScheme": "https"
-            }
-          }
-          EOF
-          fi
-
-          npm install --no-audit --no-fund
-
-          if [ ! -f "android/gradle/wrapper/gradle-wrapper.jar" ] || [ ! -f "android/build.gradle" ] || [ ! -f "android/settings.gradle" ] || [ ! -f "android/app/build.gradle" ]; then
-            rm -rf android
+          if [ ! -d "android" ]; then
             npx cap add android
           fi
 
-      - name: Restore plugins, register MainActivity, and update AndroidManifest
-        shell: bash
+      - name: Restore custom KYC Flow files & permissions
         run: |
-          set -e
-          PLUGIN_DIR="android/app/src/main/java/com/kycflow/app"
-          mkdir -p "$PLUGIN_DIR"
-
-          HAS_INSTALLED_APPS=0
-          HAS_MEDIA_STORE=0
-
-          if [ -f "/tmp/kyc_backup/InstalledAppsPlugin.java" ]; then
-            cp "/tmp/kyc_backup/InstalledAppsPlugin.java" "${PLUGIN_DIR}/InstalledAppsPlugin.java"
-            HAS_INSTALLED_APPS=1
-          fi
-
-          if [ -f "/tmp/kyc_backup/MediaStorePlugin.java" ]; then
-            cp "/tmp/kyc_backup/MediaStorePlugin.java" "${PLUGIN_DIR}/MediaStorePlugin.java"
-            HAS_MEDIA_STORE=1
-          fi
-
-          MAIN_ACTIVITY="${PLUGIN_DIR}/MainActivity.java"
-          if [ -f "$MAIN_ACTIVITY" ]; then
-            HAS_INSTALLED_APPS="$HAS_INSTALLED_APPS" HAS_MEDIA_STORE="$HAS_MEDIA_STORE" python3 - <<'PY'
-          import os
-          from pathlib import Path
-
-          p = Path("android/app/src/main/java/com/kycflow/app/MainActivity.java")
-          txt = p.read_text(encoding="utf-8")
-
-          regs = []
-          if os.environ.get("HAS_INSTALLED_APPS") == "1":
-              regs.append("registerPlugin(InstalledAppsPlugin.class);")
-          if os.environ.get("HAS_MEDIA_STORE") == "1":
-              regs.append("registerPlugin(MediaStorePlugin.class);")
-
-          if regs:
-              if "import com.getcapacitor.BridgeActivity;" in txt and "import android.os.Bundle;" not in txt:
-                  txt = txt.replace(
-                      "import com.getcapacitor.BridgeActivity;",
-                      "import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;",
-                      1,
-                  )
-
-              if "public class MainActivity extends BridgeActivity {" in txt and "onCreate(" not in txt:
-                  reg_block = "\n      ".join(regs)
-                  override = f"""public class MainActivity extends BridgeActivity {{
-            @Override
-            public void onCreate(Bundle savedInstanceState) {{
-              {reg_block}
-              super.onCreate(savedInstanceState);
-            }}"""
-                  txt = txt.replace("public class MainActivity extends BridgeActivity {", override, 1)
-              elif "super.onCreate(savedInstanceState);" in txt:
-                  missing = [r for r in regs if r not in txt]
-                  if missing:
-                      insert_block = "\n    ".join(missing) + "\n    super.onCreate(savedInstanceState);"
-                      txt = txt.replace("super.onCreate(savedInstanceState);", insert_block, 1)
-
-              p.write_text(txt, encoding="utf-8")
-          PY
-          fi
+          mkdir -p www android/app/src/main/java/com/kycflow/app
+          [ -f "/tmp/kyc_backup/index.html" ] && cp "/tmp/kyc_backup/index.html" "www/index.html" || true
+          [ -f "/tmp/kyc_backup/bg-face.jpg" ] && cp "/tmp/kyc_backup/bg-face.jpg" "www/bg-face.jpg" || true
+          [ -f "/tmp/kyc_backup/java/MediaStorePlugin.java" ] && cp "/tmp/kyc_backup/java/MediaStorePlugin.java" "android/app/src/main/java/com/kycflow/app/" || true
+          [ -f "/tmp/kyc_backup/java/InstalledAppsPlugin.java" ] && cp "/tmp/kyc_backup/java/InstalledAppsPlugin.java" "android/app/src/main/java/com/kyc_backup/app/" || true
 
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if [ -f "$MANIFEST" ]; then
@@ -215,47 +66,45 @@ jobs:
           from pathlib import Path
           p = Path("android/app/src/main/AndroidManifest.xml")
           txt = p.read_text(encoding="utf-8")
-
-          for perm in [
-              '<uses-permission android:name="android.permission.INTERNET" />',
-              '<uses-permission android:name="android.permission.CAMERA" />',
-              '<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
-              '<uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />',
-          ]:
-              if perm not in txt:
-                  txt = txt.replace("<application", perm + "\n    <application", 1)
-
-          queries = """    <queries>
-              <intent>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-              </intent>
-            </queries>"""
-          if "<queries>" not in txt:
-              txt = txt.replace("<application", queries + "\n\n    <application", 1)
-
+          perms = [
+              "android.permission.CAMERA",
+              "android.permission.INTERNET",
+              "android.permission.READ_MEDIA_IMAGES",
+              "android.permission.READ_MEDIA_VIDEO",
+          ]
+          for perm in perms:
+              tag = f'<uses-permission android:name="{perm}" />'
+              if tag not in txt:
+                  txt = txt.replace("<application", f"{tag}\n    <application", 1)
           p.write_text(txt, encoding="utf-8")
           PY
           fi
 
-      - name: Capacitor sync android and verify assets
-        shell: bash
-        run: |
-          set -e
-          npx cap sync android
-          ls -la android/app/src/main/assets/public/
+          MAIN_ACTIVITY="android/app/src/main/java/com/kycflow/app/MainActivity.java"
+          if [ -f "$MAIN_ACTIVITY" ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/java/com/kycflow/app/MainActivity.java")
+          txt = p.read_text(encoding="utf-8")
+          if "MediaStorePlugin" not in txt:
+              txt = txt.replace("super.onCreate(savedInstanceState);", "super.onCreate(savedInstanceState);\n    registerPlugin(MediaStorePlugin.class);")
+          if "InstalledAppsPlugin" not in txt:
+              txt = txt.replace("registerPlugin(MediaStorePlugin.class);", "registerPlugin(MediaStorePlugin.class);\n    registerPlugin(InstalledAppsPlugin.class);")
+          p.write_text(txt, encoding="utf-8")
+          PY
+          fi
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
 
       - name: Build Debug APK
-        shell: bash
+        working-directory: android
         run: |
-          set -e
-          cd android
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
 
-      - name: Upload Debug APK artifact
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ALAM-KYC_Flow-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          path: android/app/build/outputs/apk/debug/app-debug.apk
