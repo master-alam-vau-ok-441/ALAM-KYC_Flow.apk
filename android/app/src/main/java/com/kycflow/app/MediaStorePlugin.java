@@ -40,6 +40,17 @@ public class MediaStorePlugin extends Plugin {
         writeToMediaStore(call, base64, fileName, album, mimeType, false);
     }
 
+    @PluginMethod
+    public void saveMedia(PluginCall call) {
+        String base64 = call.getString("base64");
+        String fileName = call.getString("fileName", "KYC_" + System.currentTimeMillis() + ".png");
+        String album = call.getString("album", "KYC_Flow");
+        String explicitMime = call.getString("mimeType");
+        String mimeType = detectMimeType(fileName, explicitMime, "image/png");
+        boolean isImage = !mimeType.toLowerCase(Locale.ROOT).startsWith("video/");
+        writeToMediaStore(call, base64, fileName, album, mimeType, isImage);
+    }
+
     private String detectMimeType(String fileName, String explicitMime, String fallback) {
         if (explicitMime != null && !explicitMime.trim().isEmpty()) {
             return explicitMime.trim();
@@ -50,6 +61,7 @@ public class MediaStorePlugin extends Plugin {
         if (lower.endsWith(".png")) return "image/png";
         if (lower.endsWith(".mp4")) return "video/mp4";
         if (lower.endsWith(".webm")) return "video/webm";
+        if (lower.endsWith(".mov")) return "video/quicktime";
         return fallback;
     }
 
@@ -71,11 +83,11 @@ public class MediaStorePlugin extends Plugin {
             base64 = base64.substring(commaIndex + 1);
         }
 
-        byte[] bytes;
+        byte[] mediaBytes;
         try {
-            bytes = Base64.decode(base64, Base64.DEFAULT);
+            mediaBytes = Base64.decode(base64, Base64.DEFAULT);
         } catch (IllegalArgumentException e) {
-            call.reject("Invalid base64 data: " + e.getMessage());
+            call.reject("Invalid base64 media data: " + e.getMessage());
             return;
         }
 
@@ -98,27 +110,27 @@ public class MediaStorePlugin extends Plugin {
                 values.put(MediaStore.MediaColumns.RELATIVE_PATH, baseDir + "/" + safeAlbum);
                 values.put(MediaStore.MediaColumns.IS_PENDING, 1);
 
-                Uri uri = resolver.insert(collection, values);
-                if (uri == null) {
+                Uri mediaUri = resolver.insert(collection, values);
+                if (mediaUri == null) {
                     call.reject("Failed to create MediaStore entry");
                     return;
                 }
 
-                try (OutputStream out = resolver.openOutputStream(uri)) {
+                try (OutputStream out = resolver.openOutputStream(mediaUri)) {
                     if (out == null) {
                         call.reject("Failed to open output stream");
                         return;
                     }
-                    out.write(bytes);
+                    out.write(mediaBytes);
                     out.flush();
                 }
 
                 values.clear();
                 values.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                resolver.update(uri, values, null, null);
+                resolver.update(mediaUri, values, null, null);
 
                 JSObject ret = new JSObject();
-                ret.put("uri", uri.toString());
+                ret.put("uri", mediaUri.toString());
                 ret.put("fileName", fileName);
                 ret.put("album", safeAlbum);
                 ret.put("folder", baseDir + "/" + safeAlbum);
@@ -134,7 +146,7 @@ public class MediaStorePlugin extends Plugin {
                 }
                 File outFile = new File(dir, fileName);
                 try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                    fos.write(bytes);
+                    fos.write(mediaBytes);
                     fos.flush();
                 }
                 JSObject ret = new JSObject();
