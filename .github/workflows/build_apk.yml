@@ -28,10 +28,19 @@ jobs:
           java-version: "17"
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          cmdline-tools-version: "11.0"
-          packages: "platform-tools platforms;android-34 build-tools;34.0.0"
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/tools/bin:$ANDROID_HOME/platform-tools:$PATH"
+          if ! command -v sdkmanager >/dev/null 2>&1; then
+            SDK_BIN=$(find "$ANDROID_HOME" -maxdepth 4 -name "sdkmanager" 2>/dev/null | head -n 1 || true)
+            if [ -n "$SDK_BIN" ]; then
+              export PATH="$(dirname "$SDK_BIN"):$PATH"
+            fi
+          fi
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Backup custom KYC Flow files
         run: |
@@ -58,7 +67,7 @@ jobs:
           [ -f "/tmp/kyc_backup/index.html" ] && cp "/tmp/kyc_backup/index.html" "www/index.html" || true
           [ -f "/tmp/kyc_backup/bg-face.jpg" ] && cp "/tmp/kyc_backup/bg-face.jpg" "www/bg-face.jpg" || true
           [ -f "/tmp/kyc_backup/java/MediaStorePlugin.java" ] && cp "/tmp/kyc_backup/java/MediaStorePlugin.java" "android/app/src/main/java/com/kycflow/app/" || true
-          [ -f "/tmp/kyc_backup/java/InstalledAppsPlugin.java" ] && cp "/tmp/kyc_backup/java/InstalledAppsPlugin.java" "android/app/src/main/java/com/kyc_backup/app/" || true
+          [ -f "/tmp/kyc_backup/java/InstalledAppsPlugin.java" ] && cp "/tmp/kyc_backup/java/InstalledAppsPlugin.java" "android/app/src/main/java/com/kycflow/app/" || true
 
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if [ -f "$MANIFEST" ]; then
