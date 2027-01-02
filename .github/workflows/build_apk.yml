@@ -54,11 +54,15 @@ jobs:
         run: |
           if [ ! -f "package.json" ]; then
             npm init -y
-            npm install @capacitor/core @capacitor/cli @capacitor/android
-            npx cap init "KYC Flow" "com.kycflow.app" --web-dir=www
+          fi
+          if [ ! -x "node_modules/.bin/cap" ]; then
+            npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          fi
+          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
+            ./node_modules/.bin/cap init "KYC Flow" "com.kycflow.app" --web-dir=www
           fi
           if [ ! -d "android" ]; then
-            npx cap add android
+            ./node_modules/.bin/cap add android
           fi
 
       - name: Restore custom KYC Flow files & permissions
@@ -104,7 +108,7 @@ jobs:
           fi
 
       - name: Sync Capacitor Android
-        run: npx cap sync android
+        run: ./node_modules/.bin/cap sync android
 
       - name: Build Debug APK
         working-directory: android
