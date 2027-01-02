@@ -110,6 +110,23 @@ jobs:
       - name: Sync Capacitor Android
         run: ./node_modules/.bin/cap sync android
 
+      - name: Repair Gradle Wrapper if missing
+        working-directory: android
+        run: |
+          JAR_PATH="gradle/wrapper/gradle-wrapper.jar"
+          if [ ! -f "$JAR_PATH" ] || [ "$(wc -c < "$JAR_PATH")" -lt 1000 ]; then
+            echo "Repairing missing or invalid gradle-wrapper.jar..."
+            GRADLE_VER="8.7"
+            if [ -f "gradle/wrapper/gradle-wrapper.properties" ]; then
+              PARSED=$(sed -n 's/.*gradle-\([0-9.]*\)-.*\.zip.*/\1/p' gradle/wrapper/gradle-wrapper.properties | head -n 1 || true)
+              [ -n "$PARSED" ] && GRADLE_VER="$PARSED"
+            fi
+            curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip" -o /tmp/gradle.zip
+            unzip -q /tmp/gradle.zip -d /tmp/gradle_dist
+            cp /tmp/gradle_dist/gradle-${GRADLE_VER}/lib/gradle-launcher-*.jar "$JAR_PATH"
+            chmod +x gradlew
+          fi
+
       - name: Build Debug APK
         working-directory: android
         run: |
